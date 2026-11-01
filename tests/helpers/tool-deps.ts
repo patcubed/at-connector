@@ -1,0 +1,35 @@
+import Database from "better-sqlite3";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CachedFeed, FeedCache, FeedMessage } from "../../src/realtime/feed.js";
+import type { ToolDeps } from "../../src/tools/format.js";
+import { feed } from "./feed-builder.js";
+import { loadMiniGtfs } from "./mini-gtfs.js";
+
+export const DISCLAIMER =
+  "Unofficial helper by Kotui Access, using Auckland Transport open data. Not endorsed by AT. Times can be wrong: check AT Mobile for anything critical.";
+
+// Mon 2 Nov 2026, NZDT (UTC+13)
+export const at0750 = new Date("2026-11-01T18:50:00Z");
+export const at0805 = new Date("2026-11-01T19:05:00Z");
+
+export async function openMiniDb(): Promise<Database.Database> {
+  return new Database(await loadMiniGtfs(), { readonly: true });
+}
+
+export function fixedCache(value: CachedFeed | null): FeedCache {
+  return { get: async () => value };
+}
+
+export function freshFeed(now: Date, message: FeedMessage = feed(), ageSeconds = 12): CachedFeed {
+  return { feed: message, fetchedAt: new Date(now.getTime() - ageSeconds * 1000), stale: false };
+}
+
+export function makeDeps(db: Database.Database, now: Date, cached: CachedFeed | null): ToolDeps {
+  return { db, feedCache: fixedCache(cached), now: () => now };
+}
+
+export function textOf(result: CallToolResult): string {
+  const [first] = result.content;
+  if (first?.type !== "text") throw new Error("expected one text block");
+  return first.text;
+}

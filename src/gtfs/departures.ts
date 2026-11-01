@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import type { ScheduledDeparture } from "../types.js";
+import { destinationOf } from "./headsign.js";
 import { activeServiceIds, addDays, aucklandDate, serviceTimeToInstant } from "./service-day.js";
 
 /** Kept so late-running buses can still be shown once realtime is merged (Task 6 drops gone ones). */
@@ -52,7 +53,7 @@ function departuresForServiceDay(
     stopId: row.stop_id,
     stopSequence: row.stop_sequence,
     routeShortName: row.route_short_name ?? "",
-    headsign: row.trip_headsign ?? "",
+    headsign: destinationOf(row.trip_headsign ?? ""),
     scheduled: serviceTimeToInstant(serviceDate, row.departure_secs),
   }));
 }

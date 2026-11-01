@@ -1,0 +1,113 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import express, { type ErrorRequestHandler, type Express } from "express";
+import { logToolCall } from "./log.js";
+import { findStop, findStopInput } from "./tools/find-stop.js";
+import { type ToolDeps, toolText } from "./tools/format.js";
+import { nextDepartures, nextDeparturesInput } from "./tools/next-departures.js";
+import { serviceAlerts, serviceAlertsInput } from "./tools/service-alerts.js";
+
+export type AppDeps = ToolDeps & { readonly mcpPath: string; readonly gtfsLoadedAt: Date };
+
+/** Logs { tool, ms, ok } and turns unexpected errors into an error result. */
+function timed<A>(tool: string, handler: (args: A) => CallToolResult | Promise<CallToolResult>) {
+  return async (args: A): Promise<CallToolResult> => {
+    const started = performance.now();
+    const elapsed = () => Math.round(performance.now() - started);
+    try {
+      const result = await handler(args);
+      logToolCall(tool, elapsed(), !result.isError);
+      return result;
+    } catch {
+      logToolCall(tool, elapsed(), false);
+      return toolText(["Something went wrong looking that up. Please try again."], true);
+    }
+  };
+}
+
+export function createServer(deps: ToolDeps): McpServer {
+  const server = new McpServer({ name: "kotui-access-auckland-transit", version: "0.1.0" });
+
+  server.registerTool(
+    "find_stop",
+    {
+      title: "Find an Auckland stop",
+      description:
+        "Find Auckland bus, train and ferry stops by name or code, or the nearest stops to a location. Returns stop names with their codes.",
+      inputSchema: findStopInput,
+    },
+    timed("find_stop", (args) => findStop(deps, args)),
+  );
+
+  server.registerTool(
+    "next_departures",
+    {
+      title: "Next departures from a stop",
+      description:
+        "Upcoming departures from an Auckland stop or station, with live delays and cancellations when available. Accepts a stop code, id, or name.",
+      inputSchema: nextDeparturesInput,
+    },
+    timed("next_departures", (args) => nextDepartures(deps, args)),
+  );
+
+  server.registerTool(
+    "service_alerts",
+    {
+      title: "Current service alerts",
+      description:
+        "Current Auckland public transport alerts (detours, closures, disruptions), optionally for one route or stop.",
+      inputSchema: serviceAlertsInput,
+    },
+    timed("service_alerts", (args) => serviceAlerts(deps, args)),
+  );
+
+  return server;
+}
+
+const jsonRpcError = (code: number, message: string) => ({
+  jsonrpc: "2.0",
+  error: { code, message },
+  id: null,
+});
+
+export function createApp(deps: AppDeps): Express {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use(express.json({ limit: "100kb" }));
+
+  // Stateless: a new server and transport per request.
+  app.post(deps.mcpPath, async (req, res) => {
+    const server = createServer(deps);
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    res.on("close", () => {
+      void transport.close();
+      void server.close();
+    });
+    try {
+      await server.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+    } catch {
+      if (!res.headersSent) res.status(500).json(jsonRpcError(-32603, "Internal error"));
+    }
+  });
+
+  app.all(deps.mcpPath, (_req, res) => {
+    res.status(405).set("Allow", "POST").json(jsonRpcError(-32000, "Method not allowed"));
+  });
+
+  app.get("/health", (_req, res) => {
+    res.json({ ok: true, gtfsLoadedAt: deps.gtfsLoadedAt.toISOString() });
+  });
+
+  // Replaces Express's default handler, which prints stack traces.
+  const onError: ErrorRequestHandler = (_err, _req, res, _next) => {
+    res.status(400).json(jsonRpcError(-32700, "Parse error"));
+  };
+  app.use(onError);
+
+  return app;
+}
