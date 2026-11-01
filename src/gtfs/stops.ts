@@ -27,8 +27,9 @@ function toStop(row: StopRow): Stop {
   };
 }
 
-// AT stop names mix both forms ("Karangahape Rd", "Karangahape Road").
-const ABBREVIATIONS: readonly (readonly [string, string])[] = [
+// Words that name the same thing. AT stop names mix "Karangahape Rd" and "Karangahape Road",
+// and Britomart station was renamed Waitemata in 2024.
+const EQUIVALENT_WORDS: readonly (readonly [string, string])[] = [
   ["rd", "road"],
   ["st", "street"],
   ["ave", "avenue"],
@@ -39,12 +40,18 @@ const ABBREVIATIONS: readonly (readonly [string, string])[] = [
   ["hwy", "highway"],
   ["sq", "square"],
   ["stn", "station"],
+  ["britomart", "waitemata"],
 ];
 
 function spellings(word: string): string[] {
-  const other = ABBREVIATIONS.find(([short, long]) => word === short || word === long);
-  if (!other) return [word];
-  return other[0] === word ? [word, other[1]] : [word, other[0]];
+  const pair = EQUIVALENT_WORDS.find(([a, b]) => word === a || word === b);
+  if (!pair) return [word];
+  return pair[0] === word ? [word, pair[1]] : [word, pair[0]];
+}
+
+/** Lower case without macrons or other accents; AT stop names are plain ASCII. */
+function normalize(text: string): string {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
 function escapeLike(word: string): string {
@@ -54,7 +61,7 @@ function escapeLike(word: string): string {
 /** Exact code first, then names starting with the query, then other name matches. */
 export function searchStops(db: Database.Database, query: string, limit = 10): Stop[] {
   const trimmed = query.trim();
-  const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = normalize(trimmed).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
 
   const alternatives = words.map(spellings);
@@ -66,16 +73,23 @@ export function searchStops(db: Database.Database, query: string, limit = 10): S
     .all(trimmed, ...alternatives.flat().map((w) => `%${escapeLike(w)}%`)) as StopRow[];
 
   const matchedIds = new Set(rows.map((row) => row.stop_id));
-  const prefix = trimmed.toLowerCase();
+  const [first = "", ...rest] = words;
+  const prefixes = spellings(first).map((word) => [word, ...rest].join(" "));
   const rank = (row: StopRow): number => {
     if (row.stop_code === trimmed) return 0;
-    return row.stop_name.toLowerCase().startsWith(prefix) ? 1 : 2;
+    const name = normalize(row.stop_name);
+    return prefixes.some((prefix) => name.startsWith(prefix)) ? 1 : 2;
   };
 
   return rows
     .filter((row) => !(row.parent_station && matchedIds.has(row.parent_station)))
     .map((row) => ({ row, rank: rank(row) }))
-    .sort((a, b) => a.rank - b.rank || a.row.stop_name.localeCompare(b.row.stop_name))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        b.row.location_type - a.row.location_type ||
+        a.row.stop_name.localeCompare(b.row.stop_name),
+    )
     .slice(0, limit)
     .map(({ row }) => toStop(row));
 }

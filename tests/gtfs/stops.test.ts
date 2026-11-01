@@ -28,13 +28,24 @@ describe("searchStops", () => {
     expect(searchStops(db, "britomart train stn").map((s) => s.id)).toEqual(["BRITO"]);
   });
 
+  // Britomart station was renamed Waitematā in 2024; AT names have no macrons.
+  it("matches Britomart and Waitematā as one place, with or without the macron", () => {
+    expect(searchStops(db, "waitematā train").map((s) => s.id)).toEqual(["BRITO"]);
+    expect(searchStops(db, "Waitemata").map((s) => s.id)).toEqual(["BRITO"]);
+  });
+
   it("leaves out platforms whose parent station also matched", () => {
     expect(searchStops(db, "britomart").map((s) => s.id)).toEqual(["BRITO"]);
   });
 
   it("ranks name-prefix matches before other name matches", () => {
-    // "Symonds St" starts with "s"; the other two only contain it, so they follow by name.
-    expect(searchStops(db, "s").map((s) => s.id)).toEqual(["7036-a1", "1050-b2", "BRITO"]);
+    // "Symonds St" starts with "s"; the other two only contain it.
+    expect(searchStops(db, "s")[0]?.id).toBe("7036-a1");
+  });
+
+  // So "britomart" lists Waitemata Train Station ahead of "Waitemata Drive".
+  it("ranks stations before plain stops at the same rank, then by name", () => {
+    expect(searchStops(db, "s").map((s) => s.id)).toEqual(["7036-a1", "BRITO", "1050-b2"]);
   });
 
   it("treats LIKE wildcards in the query as plain text", () => {
