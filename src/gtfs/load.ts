@@ -78,6 +78,7 @@ const TABLES: readonly TableSpec[] = [
       stop_sequence: int("stop_sequence"),
       departure_secs: (row) =>
         gtfsTimeToSecs(row["departure_time"]) ?? gtfsTimeToSecs(row["arrival_time"]),
+      pickup_type: int("pickup_type", 0),
     },
   },
   {

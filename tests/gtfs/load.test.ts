@@ -10,7 +10,7 @@ describe("loadGtfs", () => {
     const dir = makeTempDir();
     const zipPath = await zipMiniGtfs(dir);
     const counts = await loadGtfs(zipPath, join(dir, "gtfs.sqlite"));
-    expect(counts).toEqual({ stops: 5, trips: 5, stopTimes: 5 });
+    expect(counts).toEqual({ stops: 5, trips: 5, stopTimes: 6 });
   });
 
   it("stores after-midnight GTFS times as seconds past 24h", async () => {
@@ -25,13 +25,25 @@ describe("loadGtfs", () => {
     expect(row.departure_secs).toBe(88200);
   });
 
+  it("stores pickup_type so drop-off-only stops can be skipped", async () => {
+    const dir = makeTempDir();
+    const dbPath = join(dir, "gtfs.sqlite");
+    await loadGtfs(await zipMiniGtfs(dir), dbPath);
+    const db = new Database(dbPath, { readonly: true });
+    const rows = db
+      .prepare("SELECT trip_id, stop_id, pickup_type FROM stop_times WHERE pickup_type = 1")
+      .all();
+    db.close();
+    expect(rows).toEqual([{ trip_id: "T2", stop_id: "1050-b2", pickup_type: 1 }]);
+  });
+
   it("replaces an existing database when loaded twice", async () => {
     const dir = makeTempDir();
     const zipPath = await zipMiniGtfs(dir);
     const dbPath = join(dir, "gtfs.sqlite");
     await loadGtfs(zipPath, dbPath);
     const counts = await loadGtfs(zipPath, dbPath);
-    expect(counts).toEqual({ stops: 5, trips: 5, stopTimes: 5 });
+    expect(counts).toEqual({ stops: 5, trips: 5, stopTimes: 6 });
   });
 
   it("rejects a zip without stops.txt and leaves the existing database alone", async () => {

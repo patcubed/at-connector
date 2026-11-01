@@ -10,11 +10,13 @@
     "better-sqlite3": "^13.0.3",
     "csv-parse": "^7.0.3",
     "gtfs-realtime-bindings": "^2.2.0",
+    "luxon": "^3.7.2",
     "yauzl": "^3.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
+    "@types/luxon": "^3.7.6",
     "@types/node": "^26.6.6",
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",

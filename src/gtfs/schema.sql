@@ -25,7 +25,9 @@ CREATE TABLE stop_times (
   trip_id TEXT NOT NULL,
   stop_id TEXT NOT NULL,
   stop_sequence INTEGER NOT NULL,
-  departure_secs INTEGER
+  departure_secs INTEGER,
+  -- GTFS pickup_type: 1 = no pickup (AT sets this on every trip's last stop).
+  pickup_type INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE calendar (
