@@ -1,0 +1,6 @@
+stop_id,stop_code,stop_name,stop_lat,stop_lon,location_type,parent_station
+BRITO,,Britomart Train Station,-36.8350,174.7550,1,
+BRITO-1,9300,Britomart Train Station Platform 1,-36.8351,174.7551,0,BRITO
+BRITO-2,9301,Britomart Train Station Platform 2,-36.8352,174.7552,0,BRITO
+7036-a1,7036,Symonds St / Wellesley St,-36.8570,174.7650,0,
+1050-b2,1050,Beach Rd / Tapora St,-36.8469,174.7700,0,

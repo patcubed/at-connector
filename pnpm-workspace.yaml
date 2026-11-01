@@ -1,0 +1,4 @@
+allowBuilds:
+  # Ship prebuilt binaries (better-sqlite3: prebuilds/, esbuild: optional deps); no compiling needed.
+  better-sqlite3: false
+  esbuild: false
