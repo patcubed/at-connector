@@ -1,0 +1,6 @@
+# SITE_HOST comes from .env, e.g. 203-0-113-7.sslip.io until a domain is chosen.
+# No access log: Caddy logs nothing per request unless told to, so no IPs are stored.
+{$SITE_HOST} {
+	encode gzip
+	reverse_proxy server:3000
+}

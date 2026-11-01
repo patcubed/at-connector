@@ -1,4 +1,5 @@
 import GtfsRealtimeBindings from "gtfs-realtime-bindings";
+import { logger } from "../log.js";
 
 const { FeedMessage: FeedMessageCodec } = GtfsRealtimeBindings.transit_realtime;
 
@@ -11,13 +12,21 @@ export type CachedFeed = { feed: FeedMessage; fetchedAt: Date; stale: boolean };
 
 export type FeedCache = { get(): Promise<CachedFeed | null> };
 
+/** Logs { upstream, ok } once per call so the daily AT call count can be checked. */
 export async function fetchCombinedFeed(apiKey: string): Promise<FeedMessage> {
-  const res = await fetch(COMBINED_FEED_URL, {
-    headers: { "Ocp-Apim-Subscription-Key": apiKey, Accept: "application/x-protobuf" },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`AT realtime feed returned HTTP ${res.status}`);
-  return FeedMessageCodec.decode(new Uint8Array(await res.arrayBuffer()));
+  let ok = false;
+  try {
+    const res = await fetch(COMBINED_FEED_URL, {
+      headers: { "Ocp-Apim-Subscription-Key": apiKey, Accept: "application/x-protobuf" },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`AT realtime feed returned HTTP ${res.status}`);
+    const feed = FeedMessageCodec.decode(new Uint8Array(await res.arrayBuffer()));
+    ok = true;
+    return feed;
+  } finally {
+    logger.info({ upstream: "realtime", ok });
+  }
 }
 
 type Snapshot = { readonly feed: FeedMessage; readonly fetchedAt: number };

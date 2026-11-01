@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import GtfsRealtimeBindings from "gtfs-realtime-bindings";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { logger } from "../../src/log.js";
 import { type FeedMessage, createFeedCache, fetchCombinedFeed } from "../../src/realtime/feed.js";
 
 const { FeedMessage: FeedMessageCodec } = GtfsRealtimeBindings.transit_realtime;
@@ -103,5 +104,19 @@ describe("fetchCombinedFeed", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 401 })));
     await expect(fetchCombinedFeed("secret")).rejects.toThrow(/401/);
     await expect(fetchCombinedFeed("secret")).rejects.not.toThrow(/secret/);
+  });
+
+  // Lets the daily AT call count be checked from logs, without logging the key or URL.
+  it("logs one upstream line per fetch, success or failure", async () => {
+    const info = vi.spyOn(logger, "info");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(FIXTURE, { status: 200 })));
+    await fetchCombinedFeed("secret");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
+    await fetchCombinedFeed("secret").catch(() => undefined);
+    expect(info.mock.calls.map(([obj]) => obj)).toEqual([
+      { upstream: "realtime", ok: true },
+      { upstream: "realtime", ok: false },
+    ]);
+    info.mockRestore();
   });
 });

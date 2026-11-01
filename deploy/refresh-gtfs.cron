@@ -1,0 +1,3 @@
+# Daily GTFS refresh at 04:00. Assumes the VPS clock is Pacific/Auckland
+# (sudo timedatectl set-timezone Pacific/Auckland) and the repo is in /opt/at-connector.
+0 4 * * * cd /opt/at-connector && { docker compose run --rm loader && docker compose restart server; } >> /var/log/at-gtfs-refresh.log 2>&1

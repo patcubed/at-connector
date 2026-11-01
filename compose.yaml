@@ -1,0 +1,37 @@
+services:
+  server:
+    build: .
+    image: at-connector:latest
+    env_file: .env
+    volumes:
+      - gtfs-data:/app/data:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+  # Downloads AT's GTFS zip and rebuilds the SQLite file, then exits.
+  loader:
+    image: at-connector:latest
+    profiles: [loader]
+    command: ["node_modules/.bin/tsx", "scripts/load-gtfs.ts"]
+    volumes:
+      - gtfs-data:/app/data
+
+  caddy:
+    image: caddy:2.10
+    profiles: [public]
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [server]
+    restart: unless-stopped
+
+volumes:
+  gtfs-data:
+  caddy-data:
+  caddy-config:
