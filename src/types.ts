@@ -46,3 +46,24 @@ export type Place = {
   readonly lon: number;
   readonly stopId: string | null;
 };
+
+export type Leg = {
+  readonly mode: string;
+  readonly fromLabel: string;
+  readonly toLabel: string;
+  readonly start: Date;
+  readonly end: Date;
+  readonly routeShortName: string | null;
+  readonly headsign: string | null;
+  readonly tripId: string | null;
+  readonly serviceDate: string | null;
+  readonly fromStopId: string | null;
+  readonly toStopId: string | null;
+};
+
+export type Itinerary = {
+  readonly start: Date;
+  readonly end: Date;
+  readonly durationSeconds: number;
+  readonly legs: readonly Leg[];
+};
