@@ -35,11 +35,11 @@ async function rpc(method: string, params: Record<string, unknown> = {}) {
 }
 
 describe("HTTP server", () => {
-  it("lists the three tools over MCP", async () => {
+  it("lists the four tools over MCP", async () => {
     const { status, body } = await rpc("tools/list");
     expect(status).toBe(200);
     const names = (body.result?.["tools"] as { name: string }[]).map((t) => t.name).sort();
-    expect(names).toEqual(["find_stop", "next_departures", "service_alerts"]);
+    expect(names).toEqual(["find_stop", "next_departures", "plan_trip", "service_alerts"]);
   });
 
   it("logs only tool, ms and ok for a tool call", async () => {

@@ -6,9 +6,12 @@ import { logToolCall } from "./log.js";
 import { findStop, findStopInput } from "./tools/find-stop.js";
 import { type ToolDeps, toolText } from "./tools/format.js";
 import { nextDepartures, nextDeparturesInput } from "./tools/next-departures.js";
+import { planTrip, planTripInput } from "./tools/plan-trip.js";
 import { serviceAlerts, serviceAlertsInput } from "./tools/service-alerts.js";
 
 export type AppDeps = ToolDeps & { readonly mcpPath: string; readonly gtfsLoadedAt: Date };
+
+const readOnly = { readOnlyHint: true, destructiveHint: false } as const;
 
 /** Logs { tool, ms, ok } and turns unexpected errors into an error result. */
 function timed<A>(tool: string, handler: (args: A) => CallToolResult | Promise<CallToolResult>) {
@@ -36,6 +39,7 @@ export function createServer(deps: ToolDeps): McpServer {
       description:
         "Find Auckland bus, train and ferry stops by name or code, or the nearest stops to a location. Returns stop names with their codes.",
       inputSchema: findStopInput,
+      annotations: readOnly,
     },
     timed("find_stop", (args) => findStop(deps, args)),
   );
@@ -47,6 +51,7 @@ export function createServer(deps: ToolDeps): McpServer {
       description:
         "Upcoming departures from an Auckland stop or station, with live delays and cancellations when available. Accepts a stop code, id, or name.",
       inputSchema: nextDeparturesInput,
+      annotations: readOnly,
     },
     timed("next_departures", (args) => nextDepartures(deps, args)),
   );
@@ -58,8 +63,21 @@ export function createServer(deps: ToolDeps): McpServer {
       description:
         "Current Auckland public transport alerts (detours, closures, disruptions), optionally for one route or stop.",
       inputSchema: serviceAlertsInput,
+      annotations: readOnly,
     },
     timed("service_alerts", (args) => serviceAlerts(deps, args)),
+  );
+
+  server.registerTool(
+    "plan_trip",
+    {
+      title: "Plan an Auckland trip",
+      description:
+        "Plan a multi-leg Auckland public transport journey with walking. Accepts stop names, codes, or lat,lon for from/to, and optional depart_at or arrive_by in Pacific/Auckland time.",
+      inputSchema: planTripInput,
+      annotations: readOnly,
+    },
+    timed("plan_trip", (args) => planTrip(deps, args)),
   );
 
   return server;
