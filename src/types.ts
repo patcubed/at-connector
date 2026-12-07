@@ -39,3 +39,10 @@ export type Alert = {
   readonly activeFrom: Date | null;
   readonly activeUntil: Date | null;
 };
+
+export type Place = {
+  readonly label: string;
+  readonly lat: number;
+  readonly lon: number;
+  readonly stopId: string | null;
+};
