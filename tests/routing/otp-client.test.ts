@@ -111,6 +111,21 @@ describe("createOtpClient", () => {
     expect(itinerary!.legs[0]!.serviceDate).toBe("20261210");
   });
 
+  it("times out when OTP sends headers but stalls the body", async () => {
+    vi.useFakeTimers();
+    try {
+      const stalled = new ReadableStream<Uint8Array>({ start() {} }); // never enqueues or closes
+      const fetchMock = vi.fn<typeof fetch>(async () => new Response(stalled, { status: 200 }));
+      const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock, timeoutMs: 1000 });
+      const pending = client.plan({ from, to, when: new Date(), arriveBy: false });
+      const settled = expect(pending).rejects.toThrow("otp_upstream");
+      await vi.advanceTimersByTimeAsync(1001);
+      await settled;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rejects non-OK HTTP", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response("nope", { status: 503 }));
     const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock as typeof fetch });

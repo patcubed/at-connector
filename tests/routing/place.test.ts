@@ -41,6 +41,19 @@ describe("resolvePlace", () => {
     );
   });
 
+  it("accepts coordinates at AT's southern and northern edges", () => {
+    // Pukekohe station and the southernmost AT stop inside the OSM crop; the old box cut them off.
+    expect(resolvePlace(db, "-37.203, 174.91")).toHaveProperty("place");
+    expect(resolvePlace(db, "-37.398, 174.95")).toHaveProperty("place");
+    expect(resolvePlace(db, "-36.294, 174.6")).toHaveProperty("place");
+  });
+
+  it("rejects coordinates beyond the OSM crop, such as Hamilton", () => {
+    expect(resolvePlace(db, "-37.791, 175.265")).toMatchObject({
+      error: expect.stringMatching(/Auckland/i),
+    });
+  });
+
   it("rejects coordinates outside Auckland", () => {
     expect(resolvePlace(db, "0, 0")).toMatchObject({ error: expect.stringMatching(/Auckland/i) });
   });

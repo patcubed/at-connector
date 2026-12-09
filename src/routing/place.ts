@@ -2,8 +2,12 @@ import type Database from "better-sqlite3";
 import { resolveStop, searchStops } from "../gtfs/stops.js";
 import type { Place, Stop } from "../types.js";
 
-/** Auckland-ish box; coordinates outside never reach OTP. */
-export const AUCKLAND_LAT = { min: -37.15, max: -36.3 } as const;
+/**
+ * Covers every AT stop inside the OSM crop (stops span lat -37.398 to -36.294, incl. Pukekohe,
+ * Waiuku, Tuakau); stays inside the crop box in scripts/prepare-otp-data.sh. Coordinates outside
+ * never reach OTP. Te Huia stops beyond (Huntly, Hamilton) are excluded on purpose.
+ */
+export const AUCKLAND_LAT = { min: -37.42, max: -36.25 } as const;
 export const AUCKLAND_LON = { min: 174.4, max: 175.55 } as const;
 
 const COORDS = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/;

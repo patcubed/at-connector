@@ -147,43 +147,48 @@ export function createOtpClient(opts: {
         ? { latestArrival: whenIso }
         : { earliestDeparture: whenIso };
 
+      // One deadline covers headers and body, so a stalled body cannot hold a limiter slot.
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      let response: Response;
-      try {
-        response = await fetchFn(endpoint, {
-          method: "POST",
-          headers: { "content-type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({
-            query: PLAN_QUERY,
-            variables: {
-              fromLat: from.lat,
-              fromLon: from.lon,
-              toLat: to.lat,
-              toLon: to.lon,
-              dateTime,
-              numItineraries,
-            },
-          }),
-          redirect: "error",
-          signal: controller.signal,
-        });
-      } catch {
-        throw new Error("otp_upstream");
-      } finally {
-        clearTimeout(timer);
-      }
-
-      if (!response.ok) throw new Error("otp_upstream");
-
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error("otp_upstream"));
+        }, timeoutMs);
+      });
       let payload: {
         errors?: unknown;
         data?: { planConnection?: { edges?: { node: Parameters<typeof mapItinerary>[0] }[] } };
       };
       try {
-        payload = (await response.json()) as typeof payload;
+        payload = await Promise.race([
+          (async () => {
+            const response = await fetchFn(endpoint, {
+              method: "POST",
+              headers: { "content-type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({
+                query: PLAN_QUERY,
+                variables: {
+                  fromLat: from.lat,
+                  fromLon: from.lon,
+                  toLat: to.lat,
+                  toLon: to.lon,
+                  dateTime,
+                  numItineraries,
+                },
+              }),
+              redirect: "error",
+              signal: controller.signal,
+            });
+            if (!response.ok) throw new Error("otp_upstream");
+            return (await response.json()) as typeof payload;
+          })(),
+          deadline,
+        ]);
       } catch {
         throw new Error("otp_upstream");
+      } finally {
+        clearTimeout(timer);
       }
       if (payload.errors) throw new Error("otp_upstream");
 
