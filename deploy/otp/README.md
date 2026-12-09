@@ -39,7 +39,9 @@ A host that only serves (e.g. a 2 GB Pi) never builds. It installs the latest gr
 ./scripts/update-otp-graph.sh   # fetches otp-graph, verifies sha256, swaps graph.obj, restarts otp if running
 ```
 
-`deploy/refresh-gtfs.cron` runs that daily at 04:30; it does nothing when the graph is unchanged.
+`deploy/refresh-gtfs.cron` runs that daily at 04:30 from the crontab of the user that owns the repo's deploy key (root has no access to it); it does nothing when the graph is unchanged.
+
+On Raspberry Pi OS the memory cgroup is disabled, so `OTP_MEM_LIMIT` is ignored; the Java heap cap (`OTP_JAVA_OPTS`) and `oom_score_adj: 1000` still apply. Measured on a Pi 4 (2 GB): graph load 52 s, ~810 MB resident, first plan ~8 s, then ~2 s.
 Settings shared by all graph scripts (OSM URL, crop box, OTP image) live in `deploy/otp/osm.env`.
 
 ## Manual build on this machine
