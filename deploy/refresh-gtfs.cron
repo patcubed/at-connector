@@ -1,13 +1,18 @@
 # Assumes the host clock is Pacific/Auckland
 # (sudo timedatectl set-timezone Pacific/Auckland) and the repo is in /opt/at-connector.
+#
+# Each job runs through scripts/with-healthcheck.sh, which reports its exit code to a
+# Healthchecks.io check. Replace <...-ping-url> with the check's URL (https://hc-ping.com/<uuid>),
+# or "-" to skip reporting. Keep the real URLs only in the crontab, never in this repo.
 
 # Root crontab (sudo crontab -e): daily GTFS refresh at 04:00 for stop/timetable lookups.
-0 4 * * * cd /opt/at-connector && { docker compose run --rm loader && docker compose restart server; } >> /var/log/at-gtfs-refresh.log 2>&1
+0 4 * * * cd /opt/at-connector && ./scripts/with-healthcheck.sh <gtfs-refresh-ping-url> sh -c 'docker compose run --rm loader && docker compose restart server' >> /var/log/at-gtfs-refresh.log 2>&1
 
 # Repo owner's crontab (crontab -e as the user holding the deploy key, e.g. pi; needs docker group):
 # daily check at 04:30 for a new OTP graph from GitHub Actions (built weekly). No-op if unchanged.
-30 4 * * * cd /opt/at-connector && flock -w 900 /tmp/at-connector-deploy.lock ./scripts/update-otp-graph.sh >> $HOME/at-otp-graph.log 2>&1
+30 4 * * * cd /opt/at-connector && ./scripts/with-healthcheck.sh <otp-graph-ping-url> flock -w 900 /tmp/at-connector-deploy.lock ./scripts/update-otp-graph.sh >> $HOME/at-otp-graph.log 2>&1
 
 # Same crontab: every 10 minutes, update to the `deploy` branch (moved by GitHub Actions only after
-# CI passes). Health-checked with automatic rollback; no-op when nothing changed.
-*/10 * * * * cd /opt/at-connector && flock -n /tmp/at-connector-deploy.lock ./scripts/deploy-pi.sh >> $HOME/at-deploy.log 2>&1
+# CI passes). Health-checked with automatic rollback; no-op when nothing changed. A run skipped
+# because another job holds the lock counts as success (-E 0).
+*/10 * * * * cd /opt/at-connector && ./scripts/with-healthcheck.sh <auto-deploy-ping-url> flock -n -E 0 /tmp/at-connector-deploy.lock ./scripts/deploy-pi.sh >> $HOME/at-deploy.log 2>&1
