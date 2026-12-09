@@ -7,10 +7,10 @@ const OTP_GRAPHQL_PATH = "/otp/gtfs/v1";
 const FEED_ID_PREFIX = "AT:";
 
 const PLAN_QUERY = `query PlanTrip(
-  $fromLat: Float!
-  $fromLon: Float!
-  $toLat: Float!
-  $toLon: Float!
+  $fromLat: CoordinateValue!
+  $fromLon: CoordinateValue!
+  $toLat: CoordinateValue!
+  $toLon: CoordinateValue!
   $dateTime: PlanDateTimeInput!
   $numItineraries: Int!
 ) {

@@ -33,11 +33,12 @@ describe("resolvePlace", () => {
   });
 
   it("accepts coordinates inside Auckland", () => {
-    expect(resolvePlace(db, "-36.8469, 174.7700").place).toMatchObject({
+    expect(resolvePlace(db, "-36.8469, 174.7700")).toMatchObject({ place: {
       lat: -36.8469,
       lon: 174.7700,
       stopId: null,
-    });
+    } }
+    );
   });
 
   it("rejects coordinates outside Auckland", () => {

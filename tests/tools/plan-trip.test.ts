@@ -133,6 +133,6 @@ describe("plan_trip", () => {
       to: "7036",
       arrive_by: "2026-11-02T15:00",
     });
-    expect(plan.mock.calls[0]![0].arriveBy).toBe(true);
+    expect(plan).toHaveBeenCalledWith(expect.objectContaining({ arriveBy: true }));
   });
 });

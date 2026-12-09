@@ -23,7 +23,7 @@ const to: Place = {
 
 describe("createOtpClient", () => {
   it("sends arriveBy NZDT local time as latestArrival variables", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(fixture), { status: 200 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify(fixture), { status: 200 }));
     const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock as typeof fetch });
     await client.plan({
       from,
@@ -38,6 +38,10 @@ describe("createOtpClient", () => {
     const body = JSON.parse(String(init?.body));
     expect(typeof body.query).toBe("string");
     expect(body.query).toContain("planConnection");
+    // OTP 2.7 rejects Float! for coordinates (VariableTypeMismatch); found in live smoke test.
+    for (const v of ["fromLat", "fromLon", "toLat", "toLon"]) {
+      expect(body.query).toContain(`$${v}: CoordinateValue!`);
+    }
     expect(body.variables.dateTime).toEqual({ latestArrival: "2026-11-02T15:00:00+13:00" });
     expect(body.variables.fromLat).toBe(-36.8469);
     expect(body.variables.fromLon).toBe(174.77);
@@ -45,7 +49,7 @@ describe("createOtpClient", () => {
   });
 
   it("formats NZST local time under Pacific/Auckland", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(fixture), { status: 200 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify(fixture), { status: 200 }));
     const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock as typeof fetch });
     await client.plan({
       from,
@@ -58,7 +62,7 @@ describe("createOtpClient", () => {
   });
 
   it("maps fixture itineraries and strips feed id", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(fixture), { status: 200 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify(fixture), { status: 200 }));
     const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock as typeof fetch });
     const itineraries = await client.plan({ from, to, when: new Date(), arriveBy: false });
     expect(itineraries).toHaveLength(2);
@@ -68,7 +72,7 @@ describe("createOtpClient", () => {
   });
 
   it("rejects non-OK HTTP", async () => {
-    const fetchMock = vi.fn(async () => new Response("nope", { status: 503 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response("nope", { status: 503 }));
     const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock as typeof fetch });
     await expect(client.plan({ from, to, when: new Date(), arriveBy: false })).rejects.toThrow(
       /otp_upstream/,
@@ -95,7 +99,7 @@ describe("createOtpClient", () => {
   });
 
   it("does not follow redirects", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 302, headers: { Location: "http://evil" } }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 302, headers: { Location: "http://evil" } }));
     const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock as typeof fetch });
     await expect(client.plan({ from, to, when: new Date(), arriveBy: false })).rejects.toThrow(
       /otp_upstream/,
