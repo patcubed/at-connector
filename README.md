@@ -60,3 +60,7 @@ OTP is not published on the host. The server reaches it as `http://otp:8080`.
 The server is open (no auth). The 60 s AT cache and the OTP in-flight limit cap upstream work. Nothing about users is stored.
 
 To count AT calls for a day: `docker compose logs --since 24h server | grep -c '"upstream":"realtime"'` (expect at most 1,440).
+
+## Licence
+
+Code: [MIT](LICENSE). Transit data comes from Auckland Transport open data and walking maps from OpenStreetMap (ODbL); this project is unofficial and not endorsed by Auckland Transport.
