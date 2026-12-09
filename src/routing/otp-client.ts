@@ -26,6 +26,7 @@ const PLAN_QUERY = `query PlanTrip(
         end
         legs {
           mode
+          serviceDate
           headsign
           from {
             name
@@ -57,6 +58,8 @@ export type OtpClient = {
 
 type OtpLegJson = {
   mode?: string;
+  /** GTFS service day as YYYY-MM-DD; differs from the calendar date for trips past midnight. */
+  serviceDate?: string | null;
   headsign?: string | null;
   from?: {
     name?: string | null;
@@ -83,7 +86,11 @@ function parseInstant(value: string | null | undefined, fallback: Date): Date {
   return Number.isFinite(ms) ? new Date(ms) : fallback;
 }
 
-function serviceDateFor(start: Date): string {
+/** Prefer OTP's service date; fall back to the board time's Auckland calendar date. */
+function serviceDateFor(otpServiceDate: string | null | undefined, start: Date): string {
+  if (otpServiceDate && /^\d{4}-\d{2}-\d{2}$/.test(otpServiceDate)) {
+    return otpServiceDate.replaceAll("-", "");
+  }
   return DateTime.fromJSDate(start, { zone: ZONE }).toFormat("yyyyMMdd");
 }
 
@@ -99,7 +106,7 @@ function mapLeg(raw: OtpLegJson, itineraryStart: Date, itineraryEnd: Date): Leg 
     routeShortName: raw.route?.shortName ?? null,
     headsign: raw.headsign ?? null,
     tripId: stripFeedId(raw.trip?.gtfsId),
-    serviceDate: raw.trip?.gtfsId ? serviceDateFor(start) : null,
+    serviceDate: raw.trip?.gtfsId ? serviceDateFor(raw.serviceDate, start) : null,
     fromStopId: stripFeedId(raw.from?.stop?.gtfsId),
     toStopId: stripFeedId(raw.to?.stop?.gtfsId),
   };

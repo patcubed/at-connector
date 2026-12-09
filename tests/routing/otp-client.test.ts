@@ -71,6 +71,46 @@ describe("createOtpClient", () => {
     expect(itineraries[0]!.legs[1]!.fromStopId).toBe("7036-a1");
   });
 
+  it("requests leg serviceDate from OTP", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify(fixture), { status: 200 }));
+    const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock });
+    await client.plan({ from, to, when: new Date(), arriveBy: false });
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body));
+    expect(body.query).toMatch(/\bserviceDate\b/);
+  });
+
+  it("uses OTP's service date for a leg boarding after midnight", async () => {
+    // Shape seen live from OTP 2.7: a 00:30 ferry belongs to the previous service day.
+    const afterMidnight = {
+      data: {
+        planConnection: {
+          edges: [
+            {
+              node: {
+                start: "2026-12-10T11:30:00.000Z",
+                end: "2026-12-10T12:10:00.000Z",
+                legs: [
+                  {
+                    mode: "FERRY",
+                    serviceDate: "2026-12-10",
+                    from: { name: "Matiatia", stop: { gtfsId: "AT:9800" }, departure: { scheduledTime: "2026-12-11T00:30:00+13:00" } },
+                    to: { name: "Downtown", stop: { gtfsId: "AT:9810" }, arrival: { scheduledTime: "2026-12-11T01:10:00+13:00" } },
+                    route: { shortName: "MTIA" },
+                    trip: { gtfsId: "AT:902-98011" },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    };
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify(afterMidnight)));
+    const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock });
+    const [itinerary] = await client.plan({ from, to, when: new Date(), arriveBy: false });
+    expect(itinerary!.legs[0]!.serviceDate).toBe("20261210");
+  });
+
   it("rejects non-OK HTTP", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response("nope", { status: 503 }));
     const client = createOtpClient({ baseUrl: "http://127.0.0.1:8080", fetch: fetchMock as typeof fetch });
