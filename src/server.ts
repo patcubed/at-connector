@@ -164,6 +164,8 @@ export function createApp(deps: AppDeps): Express {
     res.type("text/plain; charset=utf-8").send(deps.privacyText);
   });
 
+  app.use(express.static(fileURLToPath(new URL("../assets/site/", import.meta.url))));
+
   // Replaces Express's default handler, which prints stack traces.
   const onError: ErrorRequestHandler = (_err, _req, res, _next) => {
     res.status(400).json(jsonRpcError(-32700, "Parse error"));

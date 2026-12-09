@@ -36,6 +36,28 @@ async function rpc(method: string, params: Record<string, unknown> = {}) {
 }
 
 describe("HTTP server", () => {
+  it("serves the public setup page with the connector URL and data credits", async () => {
+    const res = await fetch(base);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    const html = await res.text();
+    expect(html).toContain("https://transit.patcubed.com/mcp");
+    expect(html).toContain("Not affiliated with or endorsed by Auckland Transport.");
+    expect(html).toContain("Uses Auckland Transport open data.");
+    expect(html).toContain('href="https://www.openstreetmap.org/copyright"');
+    expect(html).toContain("© OpenStreetMap contributors (ODbL)");
+    expect(html).toContain('href="/privacy"');
+  });
+
+  it.each([
+    ["/site.css", "text/css"],
+    ["/copy.js", "javascript"],
+  ])("serves the homepage asset %s", async (path, type) => {
+    const res = await fetch(`${base}${path}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain(type);
+  });
+
   it("lists the four tools over MCP", async () => {
     const { status, body } = await rpc("tools/list");
     expect(status).toBe(200);

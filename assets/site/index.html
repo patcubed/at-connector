@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A free connector for asking your AI assistant about Auckland bus, train and ferry trips, departures and disruptions.">
+  <title>Auckland Transit connector</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/copy.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="wrap masthead">
+    <img src="/favicon.svg" width="48" height="48" alt="P cubed">
+    <nav aria-label="On this page">
+      <a href="#setup">Set up</a>
+      <a href="#questions">Examples</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <div class="intro">
+      <h1>Auckland Transit <span>connector</span></h1>
+      <p>A free connector for Claude, ChatGPT and other AI assistants.
+        Ask about Auckland public transport, from the next departure at your stop
+        to a trip by bus, train or ferry.</p>
+    </div>
+
+    <section id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Add it to your assistant</h2>
+      <div class="address-box">
+        <label for="address">Connector URL</label>
+        <div class="address-row">
+          <textarea id="address" readonly rows="2" spellcheck="false">https://transit.patcubed.com/mcp</textarea>
+          <button id="copy" type="button" hidden>Copy URL</button>
+        </div>
+        <p id="copy-status" role="status"></p>
+      </div>
+      <details>
+        <summary>Claude</summary>
+        <ol>
+          <li>Open <strong>Plugins</strong> (called <strong>Customize</strong> in some versions) and choose the option to add a custom connector.</li>
+          <li>Paste the connector URL above. If asked for a name, use <strong>Auckland Transit</strong>.</li>
+          <li>Choose <strong>No sign-in</strong> and finish adding the connector. In a chat, enable it from the tools menu.</li>
+        </ol>
+        <p><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude’s connector guide</a></p>
+      </details>
+      <details>
+        <summary>ChatGPT</summary>
+        <p>Use ChatGPT on the web. Adding a custom connector needs a supported paid plan and, in a shared workspace, permission to add it.</p>
+        <ol>
+          <li>Open <strong>Plugins</strong>, select the plus button and choose <strong>Add custom MCP server</strong>.</li>
+          <li>Enter <strong>Auckland Transit</strong> as the name. Paste the connector URL under <strong>Connection</strong> and choose no authentication.</li>
+          <li>Review the notice and select <strong>Create as a plugin</strong>. In a new chat, type <strong>@</strong> and choose Auckland Transit.</li>
+        </ol>
+        <p>In the older layout, open <strong>Settings → Apps → Advanced settings</strong>, turn on <strong>Developer mode</strong>, then return to <strong>Apps</strong> and choose <strong>Create</strong>.</p>
+        <p><a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">ChatGPT’s connector guide</a></p>
+      </details>
+      <details>
+        <summary>Other MCP clients</summary>
+        <p>Add a remote MCP server, choose <strong>Streamable HTTP</strong> and paste the connector URL above. The connector needs no sign-in or API key.</p>
+      </details>
+    </section>
+
+    <section id="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Try a question</h2>
+      <ul class="questions">
+        <li>When’s the next bus from stop 7036?</li>
+        <li>How do I get from Britomart to Waiheke tomorrow morning?</li>
+        <li>Any disruptions on the Western Line?</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Not affiliated with or endorsed by Auckland Transport.</p>
+      <p>Uses Auckland Transport open data. Walking maps <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a>.</p>
+      <ul class="footer-links">
+        <li><a href="/privacy">Privacy policy</a></li>
+        <li><a href="mailto:me@patcubed.com">me@patcubed.com</a></li>
+        <li><a href="https://buymeacoffee.com/patcubed" aria-label="Buy Me a Coffee to help cover hosting">Buy Me a Coffee</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

@@ -42,6 +42,6 @@ Times can be wrong. Check AT Mobile for anything critical.
 
 ## Contact
 
-Questions, problems, or security reports: CONTACT_EMAIL_TO_FILL
+Questions, problems, or security reports: me@patcubed.com
 
 Changes to this policy will be posted at this address with a new "Last updated" date.
