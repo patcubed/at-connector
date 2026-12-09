@@ -63,11 +63,65 @@ describe("HTTP server", () => {
     });
   });
 
+  it.each([
+    ["/favicon.svg", "image/svg+xml"],
+    ["/favicon.ico", "image/vnd.microsoft.icon"],
+    ["/icon-192.png", "image/png"],
+  ])("serves %s as %s with a day of caching", async (path, type) => {
+    const res = await fetch(`${base}${path}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain(type);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(100);
+  });
+
+  it("omits server icons when no public URL is configured", async () => {
+    const { body } = await rpc("initialize", initParams);
+    const info = body.result?.["serverInfo"] as Record<string, unknown>;
+    expect(info["icons"]).toBeUndefined();
+  });
+
   it("serves the privacy policy as plain text", async () => {
     const res = await fetch(`${base}/privacy`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/plain");
     expect(await res.text()).toBe(privacyText);
+  });
+});
+
+const initParams = {
+  protocolVersion: "2025-06-18",
+  capabilities: {},
+  clientInfo: { name: "test", version: "1" },
+};
+
+describe("server icons with a public URL", () => {
+  it("advertises absolute icon URLs and a website in serverInfo", async () => {
+    const app = createApp({
+      ...makeDeps(db, at0750, null),
+      mcpPath: "/mcp",
+      gtfsLoadedAt,
+      privacyText,
+      publicUrl: "https://transit.example.com",
+    });
+    const s = await new Promise<Server>((resolve) => {
+      const srv = app.listen(0, () => resolve(srv));
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/mcp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: initParams }),
+      });
+      const body = (await res.json()) as { result: { serverInfo: Record<string, unknown> } };
+      expect(body.result.serverInfo["icons"]).toEqual([
+        { src: "https://transit.example.com/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+        { src: "https://transit.example.com/icon-192.png", mimeType: "image/png", sizes: ["192x192"] },
+      ]);
+      expect(body.result.serverInfo["websiteUrl"]).toBe("https://transit.example.com");
+    } finally {
+      await new Promise((resolve) => s.close(resolve));
+    }
   });
 });
 

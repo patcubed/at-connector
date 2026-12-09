@@ -13,6 +13,14 @@ const EnvSchema = z.object({
     .refine((url) => ALLOWED_OTP_URLS.has(url), {
       message: "OTP_URL must be http://127.0.0.1:8080 or http://otp:8080",
     }),
+  // Public origin (e.g. https://transit.example.com), used for absolute icon URLs in serverInfo.
+  PUBLIC_URL: z
+    .string()
+    .regex(/^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i, {
+      message: "PUBLIC_URL must be a bare https origin like https://transit.example.com",
+    })
+    .transform((url) => url.replace(/\/$/, ""))
+    .optional(),
 });
 
 export type Config = {
@@ -21,6 +29,7 @@ export type Config = {
   readonly port: number;
   readonly mcpPath: string;
   readonly otpUrl: string;
+  readonly publicUrl: string | undefined;
 };
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -38,5 +47,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     port: parsed.PORT,
     mcpPath: parsed.MCP_PATH,
     otpUrl: parsed.OTP_URL,
+    publicUrl: parsed.PUBLIC_URL,
   };
 }

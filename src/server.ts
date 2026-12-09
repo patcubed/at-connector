@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { fileURLToPath } from "node:url";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { logToolCall } from "./log.js";
 import type { OtpStatus } from "./routing/otp-health.js";
@@ -14,6 +15,8 @@ export type AppDeps = ToolDeps & {
   readonly mcpPath: string;
   readonly gtfsLoadedAt: Date;
   readonly privacyText: string;
+  /** Public https origin; when set, serverInfo lists absolute icon URLs on it. */
+  readonly publicUrl?: string;
   /** Absent means OTP is not probed and /health reports "unchecked". */
   readonly otpHealth?: { readonly check: () => Promise<OtpStatus> };
 };
@@ -36,8 +39,26 @@ function timed<A>(tool: string, handler: (args: A) => CallToolResult | Promise<C
   };
 }
 
-export function createServer(deps: ToolDeps): McpServer {
-  const server = new McpServer({ name: "kotui-access-auckland-transit", version: "0.1.0" });
+const ASSETS_DIR = fileURLToPath(new URL("../assets/", import.meta.url));
+
+/** Icons and website for clients that show them; omitted without a public origin. */
+function serverBranding(publicUrl: string | undefined) {
+  if (!publicUrl) return {};
+  return {
+    websiteUrl: publicUrl,
+    icons: [
+      { src: `${publicUrl}/favicon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+      { src: `${publicUrl}/icon-192.png`, mimeType: "image/png", sizes: ["192x192"] },
+    ],
+  };
+}
+
+export function createServer(deps: ToolDeps & { readonly publicUrl?: string }): McpServer {
+  const server = new McpServer({
+    name: "kotui-access-auckland-transit",
+    version: "0.1.0",
+    ...serverBranding(deps.publicUrl),
+  });
 
   server.registerTool(
     "find_stop",
@@ -132,6 +153,12 @@ export function createApp(deps: AppDeps): Express {
     }
     res.json({ ok: true, gtfsLoadedAt: deps.gtfsLoadedAt.toISOString(), otp });
   });
+
+  for (const file of ["favicon.svg", "favicon.ico", "icon-192.png"]) {
+    app.get(`/${file}`, (_req, res) => {
+      res.set("Cache-Control", "public, max-age=86400").sendFile(file, { root: ASSETS_DIR });
+    });
+  }
 
   app.get("/privacy", (_req, res) => {
     res.type("text/plain; charset=utf-8").send(deps.privacyText);

@@ -24,6 +24,7 @@ const app = createApp({
   mcpPath: config.mcpPath,
   gtfsLoadedAt: statSync(config.gtfsDbPath).mtime,
   otpHealth: createOtpHealth({ baseUrl: config.otpUrl }),
+  ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}),
   privacyText: readFileSync(new URL("../docs/privacy.md", import.meta.url), "utf8"),
 });
 
