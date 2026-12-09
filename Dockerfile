@@ -9,6 +9,7 @@ RUN pnpm install --frozen-lockfile --prod
 COPY tsconfig.json ./
 COPY src ./src
 COPY scripts ./scripts
+COPY docs/privacy.md ./docs/privacy.md
 
 # Owned by node so a fresh named volume mounted here is writable by the loader.
 RUN mkdir -p /app/data && chown node:node /app/data

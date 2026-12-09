@@ -3,13 +3,20 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { logToolCall } from "./log.js";
+import type { OtpStatus } from "./routing/otp-health.js";
 import { findStop, findStopInput } from "./tools/find-stop.js";
 import { type ToolDeps, toolText } from "./tools/format.js";
 import { nextDepartures, nextDeparturesInput } from "./tools/next-departures.js";
 import { planTrip, planTripInput } from "./tools/plan-trip.js";
 import { serviceAlerts, serviceAlertsInput } from "./tools/service-alerts.js";
 
-export type AppDeps = ToolDeps & { readonly mcpPath: string; readonly gtfsLoadedAt: Date };
+export type AppDeps = ToolDeps & {
+  readonly mcpPath: string;
+  readonly gtfsLoadedAt: Date;
+  readonly privacyText: string;
+  /** Absent means OTP is not probed and /health reports "unchecked". */
+  readonly otpHealth?: { readonly check: () => Promise<OtpStatus> };
+};
 
 const readOnly = { readOnlyHint: true, destructiveHint: false } as const;
 
@@ -117,8 +124,17 @@ export function createApp(deps: AppDeps): Express {
     res.status(405).set("Allow", "POST").json(jsonRpcError(-32000, "Method not allowed"));
   });
 
-  app.get("/health", (_req, res) => {
-    res.json({ ok: true, gtfsLoadedAt: deps.gtfsLoadedAt.toISOString() });
+  // Always 200 with exactly these keys; OTP state never includes URLs or error text.
+  app.get("/health", async (_req, res) => {
+    let otp: OtpStatus | "unchecked" = "unchecked";
+    if (deps.otpHealth) {
+      otp = await deps.otpHealth.check().catch((): OtpStatus => "down");
+    }
+    res.json({ ok: true, gtfsLoadedAt: deps.gtfsLoadedAt.toISOString(), otp });
+  });
+
+  app.get("/privacy", (_req, res) => {
+    res.type("text/plain; charset=utf-8").send(deps.privacyText);
   });
 
   // Replaces Express's default handler, which prints stack traces.

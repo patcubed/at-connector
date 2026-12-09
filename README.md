@@ -11,7 +11,7 @@ Every answer ends with:
 
 > Unofficial helper by Kotui Access, using Auckland Transport open data. Not endorsed by AT. Times can be wrong: check AT Mobile for anything critical.
 
-Privacy: see [docs/privacy.md](docs/privacy.md).
+Privacy: see [docs/privacy.md](docs/privacy.md) (served at `/privacy`). Directory readiness: [docs/directory-checklist.md](docs/directory-checklist.md).
 
 ## How it works
 
