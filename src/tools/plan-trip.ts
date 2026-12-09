@@ -104,7 +104,7 @@ export async function planTrip(deps: ToolDeps, input: PlanTripInput): Promise<Ca
       : undefined;
   return toolText(
     formatItineraries(filtered, {
-      feedStatus: feedStatusLine(cached, deps.now()),
+      feedStatus: feedStatusLine(cached, deps.now(), deps.feedCache.lastFailure()),
       emptyMessage,
     }),
   );

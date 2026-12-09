@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import GtfsRealtimeBindings from "gtfs-realtime-bindings";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { logger } from "../../src/log.js";
-import { type FeedMessage, createFeedCache, fetchCombinedFeed } from "../../src/realtime/feed.js";
+import { FeedError, type FeedMessage, createFeedCache, fetchCombinedFeed } from "../../src/realtime/feed.js";
 
 const { FeedMessage: FeedMessageCodec } = GtfsRealtimeBindings.transit_realtime;
 const FIXTURE = readFileSync(new URL("../fixtures/realtime-combined.pb", import.meta.url));
@@ -66,6 +66,22 @@ describe("createFeedCache", () => {
     expect(await cache.get()).toBeNull();
   });
 
+  it("remembers why the last fetch failed, and forgets after a success", async () => {
+    const cache = makeCache();
+    expect(cache.lastFailure()).toBeNull();
+    fetcher.mockRejectedValue(new FeedError("timeout"));
+    await cache.get();
+    expect(cache.lastFailure()).toBe("timeout");
+    fetcher.mockRejectedValue(new Error("something else"));
+    clock.advance(61_000);
+    await cache.get();
+    expect(cache.lastFailure()).toBe("unknown");
+    fetcher.mockResolvedValue(feed("2"));
+    clock.advance(61_000);
+    await cache.get();
+    expect(cache.lastFailure()).toBeNull();
+  });
+
   it("returns null when the first fetch fails", async () => {
     fetcher.mockRejectedValue(new Error("down"));
     expect(await makeCache().get()).toBeNull();
@@ -113,10 +129,44 @@ describe("fetchCombinedFeed", () => {
     await fetchCombinedFeed("secret");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));
     await fetchCombinedFeed("secret").catch(() => undefined);
-    expect(info.mock.calls.map(([obj]) => obj)).toEqual([
-      { upstream: "realtime", ok: true },
-      { upstream: "realtime", ok: false },
-    ]);
+    const logged = info.mock.calls.map(([obj]) => obj as Record<string, unknown>);
+    expect(logged).toHaveLength(2);
+    expect(logged[0]).toMatchObject({ upstream: "realtime", ok: true, status: 200 });
+    expect(logged[1]).toMatchObject({ upstream: "realtime", ok: false, status: 503, reason: "http_error" });
+    expect(typeof logged[0]?.["ms"]).toBe("number");
+    expect(JSON.stringify(logged)).not.toContain("secret");
     info.mockRestore();
+  });
+
+  it.each([
+    [401, "auth"],
+    [403, "auth"],
+    [429, "rate_limited"],
+    [500, "http_error"],
+  ])("classifies HTTP %i as %s", async (status, reason) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status })));
+    const err = await fetchCombinedFeed("secret").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(FeedError);
+    expect((err as FeedError).reason).toBe(reason);
+    expect((err as FeedError).status).toBe(status);
+  });
+
+  it("classifies a timeout", async () => {
+    const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(timeout));
+    const err = await fetchCombinedFeed("secret").catch((e: unknown) => e);
+    expect((err as FeedError).reason).toBe("timeout");
+  });
+
+  it("classifies a network failure", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
+    const err = await fetchCombinedFeed("secret").catch((e: unknown) => e);
+    expect((err as FeedError).reason).toBe("network");
+  });
+
+  it("classifies an unreadable body", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(new Uint8Array([0xff, 0xff, 0xff]), { status: 200 })));
+    const err = await fetchCombinedFeed("secret").catch((e: unknown) => e);
+    expect((err as FeedError).reason).toBe("bad_data");
   });
 });

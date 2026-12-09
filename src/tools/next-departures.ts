@@ -78,5 +78,5 @@ export async function nextDepartures(
       ? [`No departures in ${window}.`]
       : all.slice(0, SHOWN).map((d, i) => departureLine(d, all.slice(i + 1), window));
 
-  return toolText([stopLabel(resolved.stop), ...lines, "", feedStatusLine(cached, now)]);
+  return toolText([stopLabel(resolved.stop), ...lines, "", feedStatusLine(cached, now, deps.feedCache.lastFailure())]);
 }

@@ -2,7 +2,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { resolveStop } from "../gtfs/stops.js";
 import { alertsFor } from "../realtime/alerts.js";
-import { type ToolDeps, toolText } from "./format.js";
+import { type ToolDeps, failureText, toolText } from "./format.js";
 
 const MAX_ALERTS = 15;
 
@@ -32,7 +32,10 @@ export async function serviceAlerts(
   const stopIds = resolved ? [...new Set([resolved.stop.id, ...resolved.platformIds])] : [];
 
   const cached = await deps.feedCache.get();
-  if (!cached) return toolText(["Live alerts unavailable right now."]);
+  if (!cached) {
+    const why = failureText(deps.feedCache.lastFailure());
+    return toolText([`Live alerts unavailable right now${why ? ` (${why})` : ""}.`]);
+  }
 
   const alerts = alertsFor(cached.feed, { routeIds, stopIds }, deps.now());
   if (alerts.length === 0) {

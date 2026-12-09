@@ -10,22 +10,75 @@ const FETCH_TIMEOUT_MS = 10_000;
 
 export type CachedFeed = { feed: FeedMessage; fetchedAt: Date; stale: boolean };
 
-export type FeedCache = { get(): Promise<CachedFeed | null> };
+export type FeedFailureReason =
+  | "timeout"
+  | "network"
+  | "auth"
+  | "rate_limited"
+  | "http_error"
+  | "bad_data"
+  | "unknown";
 
-/** Logs { upstream, ok } once per call so the daily AT call count can be checked. */
+export class FeedError extends Error {
+  constructor(
+    readonly reason: FeedFailureReason,
+    readonly status?: number,
+  ) {
+    super(status === undefined ? `AT realtime feed failed: ${reason}` : `AT realtime feed returned HTTP ${status}`);
+    this.name = "FeedError";
+  }
+}
+
+export type FeedCache = {
+  get(): Promise<CachedFeed | null>;
+  /** Why the most recent fetch failed, or null if it succeeded (or none has run). */
+  lastFailure(): FeedFailureReason | null;
+};
+
+function reasonForStatus(status: number): FeedFailureReason {
+  if (status === 401 || status === 403) return "auth";
+  if (status === 429) return "rate_limited";
+  return "http_error";
+}
+
+function reasonForThrown(err: unknown): FeedFailureReason {
+  if (err instanceof FeedError) return err.reason;
+  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) return "timeout";
+  if (err instanceof TypeError) return "network";
+  return "unknown";
+}
+
+/**
+ * Logs one line per call: { upstream, ok, ms, status?, reason?, cause? }. Enough to count AT
+ * calls and see why a fetch failed, without the key, URL or any request data.
+ */
 export async function fetchCombinedFeed(apiKey: string): Promise<FeedMessage> {
-  let ok = false;
+  const started = Date.now();
+  let status: number | undefined;
   try {
-    const res = await fetch(COMBINED_FEED_URL, {
-      headers: { "Ocp-Apim-Subscription-Key": apiKey, Accept: "application/x-protobuf" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!res.ok) throw new Error(`AT realtime feed returned HTTP ${res.status}`);
-    const feed = FeedMessageCodec.decode(new Uint8Array(await res.arrayBuffer()));
-    ok = true;
+    let res: Response;
+    try {
+      res = await fetch(COMBINED_FEED_URL, {
+        headers: { "Ocp-Apim-Subscription-Key": apiKey, Accept: "application/x-protobuf" },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw new FeedError(reasonForThrown(err));
+    }
+    status = res.status;
+    if (!res.ok) throw new FeedError(reasonForStatus(res.status), res.status);
+    let feed: FeedMessage;
+    try {
+      feed = FeedMessageCodec.decode(new Uint8Array(await res.arrayBuffer()));
+    } catch (err) {
+      throw new FeedError(err instanceof Error && err.name === "TimeoutError" ? "timeout" : "bad_data", res.status);
+    }
+    logger.info({ upstream: "realtime", ok: true, ms: Date.now() - started, status });
     return feed;
-  } finally {
-    logger.info({ upstream: "realtime", ok });
+  } catch (err) {
+    const reason = reasonForThrown(err);
+    logger.info({ upstream: "realtime", ok: false, ms: Date.now() - started, status, reason });
+    throw err;
   }
 }
 
@@ -45,14 +98,18 @@ export function createFeedCache(opts: {
   let lastGood: Snapshot | null = null;
   let lastAttemptAt = Number.NEGATIVE_INFINITY;
   let inFlight: Promise<void> | null = null;
+  let failure: FeedFailureReason | null = null;
 
   const refresh = (): Promise<void> => {
     lastAttemptAt = now();
     inFlight = fetcher()
       .then((feed) => {
         lastGood = { feed, fetchedAt: now() };
+        failure = null;
       })
-      .catch(() => undefined)
+      .catch((err: unknown) => {
+        failure = reasonForThrown(err);
+      })
       .finally(() => {
         inFlight = null;
       });
@@ -72,5 +129,6 @@ export function createFeedCache(opts: {
       else if (now() - lastAttemptAt >= ttlMs) await refresh();
       return current();
     },
+    lastFailure: () => failure,
   };
 }

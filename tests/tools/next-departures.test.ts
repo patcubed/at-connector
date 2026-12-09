@@ -67,6 +67,19 @@ describe("next_departures", () => {
     expect(text).toContain("70 to Botany: 8:00am (timetable)");
   });
 
+  it("says why live times are unavailable when the reason is known", async () => {
+    const deps = makeDeps(db, at0750, null, { failure: "timeout" });
+    const text = textOf(await nextDepartures(deps, { stop: "7036" }));
+    expect(text).toContain("Live times unavailable (AT's live feed didn't respond in time), showing timetable.");
+  });
+
+  it("says why live times may be out of date", async () => {
+    const stale = { ...freshFeed(at0750, feed(), 120), stale: true };
+    const deps = makeDeps(db, at0750, stale, { failure: "auth" });
+    const text = textOf(await nextDepartures(deps, { stop: "7036" }));
+    expect(text).toContain("Live times may be out of date (AT rejected the connector's API key).");
+  });
+
   it("warns when live times are stale", async () => {
     const stale = { ...freshFeed(at0750, feed(), 120), stale: true };
     const text = textOf(await nextDepartures(makeDeps(db, at0750, stale), { stop: "7036" }));

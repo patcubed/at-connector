@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import type { CachedFeed, FeedCache, FeedMessage } from "../../src/realtime/feed.js";
+import type { CachedFeed, FeedCache, FeedFailureReason, FeedMessage } from "../../src/realtime/feed.js";
 import { createOtpLimiter } from "../../src/routing/otp-limit.js";
 import type { OtpClient } from "../../src/routing/otp-client.js";
 import type { OtpLimiter } from "../../src/routing/otp-limit.js";
@@ -19,8 +19,8 @@ export async function openMiniDb(): Promise<Database.Database> {
   return new Database(await loadMiniGtfs(), { readonly: true });
 }
 
-export function fixedCache(value: CachedFeed | null): FeedCache {
-  return { get: async () => value };
+export function fixedCache(value: CachedFeed | null, failure: FeedFailureReason | null = null): FeedCache {
+  return { get: async () => value, lastFailure: () => failure };
 }
 
 export function freshFeed(now: Date, message: FeedMessage = feed(), ageSeconds = 12): CachedFeed {
@@ -35,11 +35,11 @@ export function makeDeps(
   db: Database.Database,
   now: Date,
   cached: CachedFeed | null,
-  extras?: { otp?: OtpClient; otpLimit?: OtpLimiter },
+  extras?: { otp?: OtpClient; otpLimit?: OtpLimiter; failure?: FeedFailureReason },
 ): ToolDeps {
   return {
     db,
-    feedCache: fixedCache(cached),
+    feedCache: fixedCache(cached, extras?.failure ?? null),
     now: () => now,
     otp: extras?.otp ?? stubOtp,
     otpLimit: extras?.otpLimit ?? createOtpLimiter({ max: 4 }),

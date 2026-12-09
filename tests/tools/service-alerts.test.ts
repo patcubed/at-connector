@@ -45,6 +45,11 @@ describe("service_alerts", () => {
     expect(text).toContain("Platform 1 closed");
   });
 
+  it("says why alerts are unavailable when the reason is known", async () => {
+    const text = textOf(await serviceAlerts(makeDeps(db, at0750, null, { failure: "network" }), { route: "70" }));
+    expect(text).toContain("Live alerts unavailable right now (couldn't reach AT's live feed).");
+  });
+
   it("says alerts are unavailable when the feed is down", async () => {
     const text = textOf(await serviceAlerts(makeDeps(db, at0750, null), { route: "70" }));
     expect(text).toContain("Live alerts unavailable right now.");
