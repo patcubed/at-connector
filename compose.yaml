@@ -28,6 +28,9 @@ services:
       # OTP_MEM_LIMIT=900m in .env (tested: ~740 MB peak serving 4 trips at once).
       JAVA_TOOL_OPTIONS: ${OTP_JAVA_OPTS:--Xmx8g}
     mem_limit: ${OTP_MEM_LIMIT:-16g}
+    # Raspberry Pi OS boots with cgroup_disable=memory, so mem_limit is ignored there.
+    # This still works: if the host runs out of memory, the kernel kills OTP first, not other services.
+    oom_score_adj: 1000
     volumes:
       - otp-data:/var/opentripplanner
     command: ["--load", "--serve"]
