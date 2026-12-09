@@ -71,7 +71,7 @@ apply() {
 healthy() {
   local i
   for i in $(seq 1 24); do
-    if curl -fsS -m 5 "$HEALTH_URL" | grep -q '"ok":true'; then return 0; fi
+    if curl -fsS -m 5 "$HEALTH_URL" 2>/dev/null | grep -q '"ok":true'; then return 0; fi
     sleep 5
   done
   return 1
