@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 echo "pre-push: type check and tests..." >&2
-pnpm -s check-types
-pnpm -s test --reporter=dot
+pnpm check-types
+pnpm exec vitest run --reporter=dot
