@@ -56,7 +56,8 @@ services:
     image: cloudflare/cloudflared:2026.11.2
     profiles: [tunnel]
     # --url sends every request to the MCP server, so the tunnel needs no ingress rules in the dashboard.
-    command: ["tunnel", "--no-autoupdate", "run", "--url", "http://server:3000"]
+    # http2 runs over TCP 443; the QUIC default (UDP 7844) stalled on the Pi's home network after a reboot.
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "run", "--url", "http://server:3000"]
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
