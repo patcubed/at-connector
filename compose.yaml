@@ -47,12 +47,13 @@ services:
     restart: unless-stopped
 
   # Optional public HTTPS through Cloudflare Tunnel: outbound only, no open ports or router changes.
-  # Put CLOUDFLARE_TUNNEL_TOKEN in .env and route the tunnel's public hostname to http://server:3000.
+  # Put CLOUDFLARE_TUNNEL_TOKEN in .env; DNS route via: cloudflared tunnel route dns <tunnel> <host>.
   # Start with: docker compose --profile tunnel up -d cloudflared
   cloudflared:
     image: cloudflare/cloudflared:2026.11.2
     profiles: [tunnel]
-    command: ["tunnel", "--no-autoupdate", "run"]
+    # --url sends every request to the MCP server, so the tunnel needs no ingress rules in the dashboard.
+    command: ["tunnel", "--no-autoupdate", "run", "--url", "http://server:3000"]
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:

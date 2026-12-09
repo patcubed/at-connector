@@ -23,6 +23,9 @@ if ! grep -q "image: $want_image\$" compose.yaml; then
   exit 1
 fi
 
+# Let Compose create the volume (with its labels) on first run, without starting OTP.
+docker volume inspect "$OTP_VOL" >/dev/null 2>&1 || docker compose create otp >/dev/null
+
 have_sha="$(docker run --rm -v "$OTP_VOL":/v:ro alpine sh -c 'cat /v/graph.sha256 2>/dev/null || true')"
 if [ "$have_sha" = "$want_sha" ]; then
   echo "graph up to date ($want_sha)"
