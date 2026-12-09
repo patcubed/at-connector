@@ -7,35 +7,28 @@
   <meta name="description" content="A free connector for asking your AI assistant about Auckland bus, train and ferry trips, departures and disruptions.">
   <title>Auckland Transit connector</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/site.css?v=2">
   <script src="/copy.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="wrap masthead">
-    <img src="/favicon.svg" width="48" height="48" alt="P cubed">
-    <nav aria-label="On this page">
-      <a href="#setup">Set up</a>
-      <a href="#questions">Examples</a>
-    </nav>
+    <img src="/favicon.svg" width="40" height="40" alt="P cubed">
   </header>
 
   <main id="main" class="wrap" tabindex="-1">
     <div class="intro">
       <h1>Auckland Transit <span>connector</span></h1>
-      <p>A free connector for Claude, ChatGPT and other AI assistants.
-        Ask about Auckland public transport, from the next departure at your stop
-        to a trip by bus, train or ferry.</p>
+      <p>Ask Claude, ChatGPT or another AI assistant about Auckland buses,
+        trains and ferries with this free connector.</p>
     </div>
 
     <section id="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">Add it to your assistant</h2>
       <div class="address-box">
         <label for="address">Connector URL</label>
-        <div class="address-row">
-          <textarea id="address" readonly rows="2" spellcheck="false">https://transit.patcubed.com/mcp</textarea>
-          <button id="copy" type="button" hidden>Copy URL</button>
-        </div>
+        <textarea id="address" readonly rows="2" spellcheck="false">https://transit.patcubed.com/mcp</textarea>
+        <button id="copy" type="button" hidden>Copy URL</button>
         <p id="copy-status" role="status"></p>
       </div>
       <details>
