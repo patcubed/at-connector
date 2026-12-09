@@ -164,7 +164,13 @@ export function createApp(deps: AppDeps): Express {
     res.type("text/plain; charset=utf-8").send(deps.privacyText);
   });
 
-  app.use(express.static(fileURLToPath(new URL("../assets/site/", import.meta.url))));
+  const siteDir = fileURLToPath(new URL("../assets/site/", import.meta.url));
+  app.use(express.static(siteDir, {
+    setHeaders(res) {
+      // Preserve the email link and keep the proxy from injecting analytics.
+      res.setHeader("Cache-Control", "public, no-cache, no-transform");
+    },
+  }));
 
   // Replaces Express's default handler, which prints stack traces.
   const onError: ErrorRequestHandler = (_err, _req, res, _next) => {

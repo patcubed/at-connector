@@ -40,6 +40,7 @@ describe("HTTP server", () => {
     const res = await fetch(base);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
+    expect(res.headers.get("cache-control")).toContain("no-transform");
     const html = await res.text();
     expect(html).toContain("https://transit.patcubed.com/mcp");
     expect(html).toContain("Not affiliated with or endorsed by Auckland Transport.");
@@ -47,6 +48,7 @@ describe("HTTP server", () => {
     expect(html).toContain('href="https://www.openstreetmap.org/copyright"');
     expect(html).toContain("© OpenStreetMap contributors (ODbL)");
     expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="mailto:me@patcubed.com"');
   });
 
   it.each([
