@@ -33,8 +33,12 @@ fi
 if [ -f "$FAILED_MARK" ] && [ "$(cat "$FAILED_MARK")" = "$target" ]; then
   exit 0
 fi
+# Checkout already past the deploy branch (updated by hand): nothing to do until CI catches up.
+if git merge-base --is-ancestor "$target" "$current"; then
+  exit 0
+fi
 if ! git merge-base --is-ancestor "$current" "$target"; then
-  log "deploy branch ($target) is not ahead of HEAD ($current); not touching anything"
+  log "deploy branch (${target:0:7}) and HEAD (${current:0:7}) have diverged; not touching anything"
   exit 1
 fi
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
