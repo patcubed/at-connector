@@ -6,4 +6,8 @@
 
 # Repo owner's crontab (crontab -e as the user holding the deploy key, e.g. pi; needs docker group):
 # daily check at 04:30 for a new OTP graph from GitHub Actions (built weekly). No-op if unchanged.
-30 4 * * * cd /opt/at-connector && ./scripts/update-otp-graph.sh >> $HOME/at-otp-graph.log 2>&1
+30 4 * * * cd /opt/at-connector && flock -w 900 /tmp/at-connector-deploy.lock ./scripts/update-otp-graph.sh >> $HOME/at-otp-graph.log 2>&1
+
+# Same crontab: every 10 minutes, update to the `deploy` branch (moved by GitHub Actions only after
+# CI passes). Health-checked with automatic rollback; no-op when nothing changed.
+*/10 * * * * cd /opt/at-connector && flock -n /tmp/at-connector-deploy.lock ./scripts/deploy-pi.sh >> $HOME/at-deploy.log 2>&1

@@ -1,0 +1,44 @@
+name: Deploy
+
+# Moves the `deploy` branch to a commit once CI has passed on it.
+# Serving hosts poll that branch (scripts/deploy-pi.sh) and update themselves;
+# nothing connects into the hosts, and a red CI run never reaches them.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-branch
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Fast-forward deploy branch
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if git fetch -q origin deploy 2>/dev/null; then
+            if git merge-base --is-ancestor "$SHA" FETCH_HEAD; then
+              echo "deploy is already at or past $SHA; nothing to do"
+              exit 0
+            fi
+            if ! git merge-base --is-ancestor FETCH_HEAD "$SHA"; then
+              echo "::error::deploy is not an ancestor of $SHA; refusing to rewrite it"
+              exit 1
+            fi
+          fi
+          git push origin "$SHA:refs/heads/deploy"
+          echo "deploy -> $SHA"
