@@ -1,6 +1,6 @@
 # Privacy policy: Auckland Transit connector (Kotui Access)
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 This is an unofficial helper that answers Auckland public transport questions inside AI assistants such as Claude. It is run by Kotui Access and is not endorsed by Auckland Transport (AT).
 
@@ -28,6 +28,7 @@ Arguments are used only to answer that one request, then discarded. They are **n
 
 - **Auckland Transport:** the connector downloads AT's public timetable once a day and AT's live feed at most once a minute. These are shared fetches; your request is never sent to AT.
 - **Trip planning:** `plan_trip` uses OpenTripPlanner running on the same server. Your start and end points go to it over the server's internal network and are not stored.
+- **Network:** requests reach the server through Cloudflare's tunnel. Cloudflare handles connection data (such as IP addresses) to deliver them, under its own privacy policy. The connector does not log or store your IP address.
 - **Your AI assistant** (for example Anthropic for Claude) sees your conversation and the connector's answers under its own privacy policy.
 
 ## Data sources and attribution

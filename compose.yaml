@@ -46,6 +46,19 @@ services:
       start_period: 180s
     restart: unless-stopped
 
+  # Optional public HTTPS through Cloudflare Tunnel: outbound only, no open ports or router changes.
+  # Put CLOUDFLARE_TUNNEL_TOKEN in .env and route the tunnel's public hostname to http://server:3000.
+  # Start with: docker compose --profile tunnel up -d cloudflared
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    profiles: [tunnel]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - server
+    restart: unless-stopped
+
   caddy:
     image: caddy:2.10
     profiles: [public]
