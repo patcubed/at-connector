@@ -1,6 +1,9 @@
 import Database from "better-sqlite3";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { CachedFeed, FeedCache, FeedMessage } from "../../src/realtime/feed.js";
+import { createOtpLimiter } from "../../src/routing/otp-limit.js";
+import type { OtpClient } from "../../src/routing/otp-client.js";
+import type { OtpLimiter } from "../../src/routing/otp-limit.js";
 import type { ToolDeps } from "../../src/tools/format.js";
 import { feed } from "./feed-builder.js";
 import { loadMiniGtfs } from "./mini-gtfs.js";
@@ -24,8 +27,23 @@ export function freshFeed(now: Date, message: FeedMessage = feed(), ageSeconds =
   return { feed: message, fetchedAt: new Date(now.getTime() - ageSeconds * 1000), stale: false };
 }
 
-export function makeDeps(db: Database.Database, now: Date, cached: CachedFeed | null): ToolDeps {
-  return { db, feedCache: fixedCache(cached), now: () => now };
+const stubOtp: OtpClient = {
+  plan: async () => [],
+};
+
+export function makeDeps(
+  db: Database.Database,
+  now: Date,
+  cached: CachedFeed | null,
+  extras?: { otp?: OtpClient; otpLimit?: OtpLimiter },
+): ToolDeps {
+  return {
+    db,
+    feedCache: fixedCache(cached),
+    now: () => now,
+    otp: extras?.otp ?? stubOtp,
+    otpLimit: extras?.otpLimit ?? createOtpLimiter({ max: 4 }),
+  };
 }
 
 export function textOf(result: CallToolResult): string {

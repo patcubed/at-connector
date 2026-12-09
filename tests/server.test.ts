@@ -10,10 +10,11 @@ let db: Database.Database;
 let server: Server;
 let base: string;
 const gtfsLoadedAt = new Date("2026-11-01T15:00:00Z");
+const privacyText = "# Privacy\n\nNothing is stored.\n";
 
 beforeAll(async () => {
   db = await openMiniDb();
-  const app = createApp({ ...makeDeps(db, at0750, null), mcpPath: "/mcp", gtfsLoadedAt });
+  const app = createApp({ ...makeDeps(db, at0750, null), mcpPath: "/mcp", gtfsLoadedAt, privacyText });
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
@@ -35,11 +36,11 @@ async function rpc(method: string, params: Record<string, unknown> = {}) {
 }
 
 describe("HTTP server", () => {
-  it("lists the three tools over MCP", async () => {
+  it("lists the four tools over MCP", async () => {
     const { status, body } = await rpc("tools/list");
     expect(status).toBe(200);
     const names = (body.result?.["tools"] as { name: string }[]).map((t) => t.name).sort();
-    expect(names).toEqual(["find_stop", "next_departures", "service_alerts"]);
+    expect(names).toEqual(["find_stop", "next_departures", "plan_trip", "service_alerts"]);
   });
 
   it("logs only tool, ms and ok for a tool call", async () => {
@@ -53,9 +54,65 @@ describe("HTTP server", () => {
     info.mockRestore();
   });
 
-  it("reports health with the GTFS load time", async () => {
+  it("reports health with the GTFS load time and unchecked OTP when no probe is set", async () => {
     const res = await fetch(`${base}/health`);
-    expect(await res.json()).toEqual({ ok: true, gtfsLoadedAt: gtfsLoadedAt.toISOString() });
+    expect(await res.json()).toEqual({
+      ok: true,
+      gtfsLoadedAt: gtfsLoadedAt.toISOString(),
+      otp: "unchecked",
+    });
+  });
+
+  it("serves the privacy policy as plain text", async () => {
+    const res = await fetch(`${base}/privacy`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/plain");
+    expect(await res.text()).toBe(privacyText);
+  });
+});
+
+describe("health with an OTP probe", () => {
+  async function healthWith(otpHealth: { check: () => Promise<"ok" | "down"> }) {
+    const app = createApp({
+      ...makeDeps(db, at0750, null),
+      mcpPath: "/mcp",
+      gtfsLoadedAt,
+      privacyText,
+      otpHealth,
+    });
+    const s = await new Promise<Server>((resolve) => {
+      const srv = app.listen(0, () => resolve(srv));
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/health`);
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    } finally {
+      await new Promise((resolve) => s.close(resolve));
+    }
+  }
+
+  it("returns only ok, gtfsLoadedAt and otp", async () => {
+    const { status, body } = await healthWith({ check: async () => "ok" });
+    expect(status).toBe(200);
+    expect(Object.keys(body).sort()).toEqual(["gtfsLoadedAt", "ok", "otp"]);
+    expect(body["otp"]).toBe("ok");
+  });
+
+  it("stays 200 with otp down", async () => {
+    const { status, body } = await healthWith({ check: async () => "down" });
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ ok: true, otp: "down" });
+  });
+
+  it("reports down without leaking details when the probe throws", async () => {
+    const { status, body } = await healthWith({
+      check: async () => {
+        throw new Error("secret http://otp:8080 detail");
+      },
+    });
+    expect(status).toBe(200);
+    expect(body["otp"]).toBe("down");
+    expect(JSON.stringify(body)).not.toContain("otp:8080");
   });
 
   it("rejects GET on the MCP path", async () => {

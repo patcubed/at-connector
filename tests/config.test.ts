@@ -12,6 +12,22 @@ describe("loadConfig", () => {
       gtfsDbPath: "data/gtfs.sqlite",
       port: 3000,
       mcpPath: "/mcp",
+      otpUrl: "http://127.0.0.1:8080",
     });
+  });
+
+  it("honours allowlisted OTP_URL", () => {
+    expect(loadConfig({ AT_API_KEY: "k", OTP_URL: "http://otp:8080" }).otpUrl).toBe(
+      "http://otp:8080",
+    );
+  });
+
+  it("rejects non-allowlisted OTP_URL", () => {
+    expect(() => loadConfig({ AT_API_KEY: "k", OTP_URL: "http://169.254.169.254" })).toThrow(
+      /OTP_URL/,
+    );
+    expect(() => loadConfig({ AT_API_KEY: "k", OTP_URL: "http://otp:8080@evil" })).toThrow(
+      /OTP_URL/,
+    );
   });
 });

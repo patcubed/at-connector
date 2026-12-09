@@ -1,0 +1,84 @@
+{
+  "data": {
+    "planConnection": {
+      "edges": [
+        {
+          "node": {
+            "start": "2026-11-02T02:05:00.000Z",
+            "end": "2026-11-02T02:35:00.000Z",
+            "legs": [
+              {
+                "mode": "WALK",
+                "from": {
+                  "name": "Beach Rd / Tapora St",
+                  "lat": -36.8469,
+                  "lon": 174.77,
+                  "stop": null,
+                  "departure": { "scheduledTime": "2026-11-02T02:05:00.000Z" }
+                },
+                "to": {
+                  "name": "Stop A",
+                  "lat": -36.85,
+                  "lon": 174.76,
+                  "stop": { "gtfsId": "AT:7036-a1", "code": "7036" },
+                  "arrival": { "scheduledTime": "2026-11-02T02:12:00.000Z" }
+                },
+                "route": null,
+                "headsign": null,
+                "trip": null
+              },
+              {
+                "mode": "BUS",
+                "from": {
+                  "name": "Stop A",
+                  "lat": -36.85,
+                  "lon": 174.76,
+                  "stop": { "gtfsId": "AT:7036-a1", "code": "7036" },
+                  "departure": { "scheduledTime": "2026-11-02T02:15:00.000Z" }
+                },
+                "to": {
+                  "name": "Symonds St / Wellesley St",
+                  "lat": -36.857,
+                  "lon": 174.765,
+                  "stop": { "gtfsId": "AT:1050-b2", "code": "1050" },
+                  "arrival": { "scheduledTime": "2026-11-02T02:35:00.000Z" }
+                },
+                "route": { "shortName": "70", "gtfsId": "AT:70-x" },
+                "headsign": "Botany",
+                "trip": { "gtfsId": "AT:T2" }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "start": "2026-11-02T02:20:00.000Z",
+            "end": "2026-11-02T02:50:00.000Z",
+            "legs": [
+              {
+                "mode": "WALK",
+                "from": {
+                  "name": "Origin",
+                  "lat": -36.8469,
+                  "lon": 174.77,
+                  "stop": null,
+                  "departure": { "scheduledTime": "2026-11-02T02:20:00.000Z" }
+                },
+                "to": {
+                  "name": "Destination",
+                  "lat": -36.857,
+                  "lon": 174.765,
+                  "stop": null,
+                  "arrival": { "scheduledTime": "2026-11-02T02:50:00.000Z" }
+                },
+                "route": null,
+                "headsign": null,
+                "trip": null
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

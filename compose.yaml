@@ -3,10 +3,13 @@ services:
     build: .
     image: at-connector:latest
     env_file: .env
+    environment:
+      OTP_URL: http://otp:8080
     volumes:
       - gtfs-data:/app/data:ro
     ports:
       - "127.0.0.1:3000:3000"
+    # OTP is optional at process start; plan_trip returns unavailable if it is down.
     restart: unless-stopped
 
   # Downloads AT's GTFS zip and rebuilds the SQLite file, then exits.
@@ -17,10 +20,34 @@ services:
     volumes:
       - gtfs-data:/app/data
 
+  # Internal only — no host ports. MCP server uses OTP_URL=http://otp:8080.
+  otp:
+    image: opentripplanner/opentripplanner:2.7.0
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx8g
+    volumes:
+      - otp-data:/var/opentripplanner
+    command: ["--load", "--serve"]
+    expose:
+      - "8080"
+    healthcheck:
+      # Image shell is dash (no /dev/tcp); curl is present. 200 only once the graph is loaded.
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' -d '{\"query\":\"{__typename}\"}' http://127.0.0.1:8080/otp/gtfs/v1",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+    restart: unless-stopped
+
   caddy:
     image: caddy:2.10
     profiles: [public]
-    env_file: .env
+    environment:
+      SITE_HOST: ${SITE_HOST:-localhost}
     ports:
       - "80:80"
       - "443:443"
@@ -33,5 +60,6 @@ services:
 
 volumes:
   gtfs-data:
+  otp-data:
   caddy-data:
   caddy-config:

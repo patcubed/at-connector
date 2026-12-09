@@ -1,0 +1,15 @@
+{
+  "transitFeeds": [
+    {
+      "type": "gtfs",
+      "source": "file:///var/opentripplanner/auckland-gtfs.zip",
+      "feedId": "AT"
+    }
+  ],
+  "osm": [
+    {
+      "source": "file:///var/opentripplanner/auckland.osm.pbf"
+    }
+  ],
+  "transitModelTimeZone": "Pacific/Auckland"
+}

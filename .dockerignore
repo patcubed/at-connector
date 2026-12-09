@@ -6,3 +6,4 @@ coverage
 .git
 tests
 docs
+!docs/privacy.md

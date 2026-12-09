@@ -25,11 +25,16 @@ export function tripUpdate(
   updates: StopUpdate[],
   relationship: "SCHEDULED" | "CANCELED" = "SCHEDULED",
   tripDelay?: number,
+  startDate?: string,
 ): Entity {
   return {
     id: `tu-${nextId++}`,
     tripUpdate: {
-      trip: { tripId, scheduleRelationship: rt.TripDescriptor.ScheduleRelationship[relationship] },
+      trip: {
+        tripId,
+        scheduleRelationship: rt.TripDescriptor.ScheduleRelationship[relationship],
+        ...(startDate ? { startDate } : {}),
+      },
       ...(tripDelay === undefined ? {} : { delay: tripDelay }),
       stopTimeUpdate: updates.map((u) => ({
         stopSequence: u.stopSequence,

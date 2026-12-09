@@ -2,6 +2,8 @@ import type Database from "better-sqlite3";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { DateTime } from "luxon";
 import { ZONE } from "../gtfs/service-day.js";
+import type { OtpClient } from "../routing/otp-client.js";
+import type { OtpLimiter } from "../routing/otp-limit.js";
 import type { CachedFeed, FeedCache } from "../realtime/feed.js";
 import type { Stop } from "../types.js";
 
@@ -9,6 +11,8 @@ export type ToolDeps = {
   readonly db: Database.Database;
   readonly feedCache: FeedCache;
   readonly now: () => Date;
+  readonly otp: OtpClient;
+  readonly otpLimit: OtpLimiter;
 };
 
 export const DISCLAIMER =
