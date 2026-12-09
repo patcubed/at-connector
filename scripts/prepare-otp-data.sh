@@ -8,9 +8,8 @@ PROJECT="${COMPOSE_PROJECT_NAME:-$(basename "$(pwd)")}"
 OTP_VOL="${PROJECT}_otp-data"
 GTFS_VOL="${PROJECT}_gtfs-data"
 
-# Geofabrik has no Auckland-only extract; full NZ is ~388 MB.
-OSM_URL="${OSM_URL:-https://download.geofabrik.de/australia-oceania/new-zealand-latest.osm.pbf}"
-OSM_FILE="${OSM_FILE:-new-zealand-latest.osm.pbf}"
+# shellcheck source=../deploy/otp/osm.env
+. deploy/otp/osm.env
 
 echo "Ensuring otp-data volume and config…"
 docker compose run --rm --no-deps --user root \
@@ -37,9 +36,6 @@ docker compose run --rm --no-deps --user root \
   '
 
 echo "Downloading NZ OSM (if missing) and cropping to Auckland…"
-# Crop box = plan_trip bounds (src/routing/place.ts) plus ~0.15-0.3 deg margin so
-# walking edges near the boundary still link. Full NZ graph needs far more heap.
-OSM_BBOX="${OSM_BBOX:-174.2,-37.45,175.85,-36.0}"
 docker run --rm \
   -e "OSM_URL=$OSM_URL" \
   -e "OSM_FILE=$OSM_FILE" \

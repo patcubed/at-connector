@@ -8,7 +8,9 @@ PROJECT="${COMPOSE_PROJECT_NAME:-$(basename "$(pwd)")}"
 OTP_VOL="${PROJECT}_otp-data"
 GTFS_VOL="${PROJECT}_gtfs-data"
 
-IMAGE="${OTP_IMAGE:-opentripplanner/opentripplanner:2.7.0}"
+# shellcheck source=../deploy/otp/osm.env
+. deploy/otp/osm.env
+IMAGE="$OTP_IMAGE"
 
 echo "Stopping otp (if running)…"
 docker compose stop otp 2>/dev/null || true

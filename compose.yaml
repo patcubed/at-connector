@@ -24,7 +24,10 @@ services:
   otp:
     image: opentripplanner/opentripplanner:2.7.0
     environment:
-      JAVA_TOOL_OPTIONS: -Xmx8g
+      # Defaults suit a build/dev machine. A 2 GB Pi sets OTP_JAVA_OPTS=-Xmx600m and
+      # OTP_MEM_LIMIT=900m in .env (tested: ~740 MB peak serving 4 trips at once).
+      JAVA_TOOL_OPTIONS: ${OTP_JAVA_OPTS:--Xmx8g}
+    mem_limit: ${OTP_MEM_LIMIT:-16g}
     volumes:
       - otp-data:/var/opentripplanner
     command: ["--load", "--serve"]

@@ -1,3 +1,6 @@
-# Daily GTFS refresh at 04:00. Assumes the VPS clock is Pacific/Auckland
+# Assumes the host clock is Pacific/Auckland
 # (sudo timedatectl set-timezone Pacific/Auckland) and the repo is in /opt/at-connector.
+# Daily GTFS refresh at 04:00 (stop/timetable lookups).
 0 4 * * * cd /opt/at-connector && { docker compose run --rm loader && docker compose restart server; } >> /var/log/at-gtfs-refresh.log 2>&1
+# Daily check at 04:30 for a new OTP graph from GitHub Actions (built weekly). No-op if unchanged.
+30 4 * * * cd /opt/at-connector && ./scripts/update-otp-graph.sh >> /var/log/at-otp-graph.log 2>&1

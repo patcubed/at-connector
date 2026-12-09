@@ -27,7 +27,22 @@ Measured 2026-12-09 on OTP 2.7.0, Colima VM (6 CPU, 12 GiB), `docker stats` samp
 
 Graph: 6,862 stops, `graph.obj` 114 MB. Recommended VPS: **8 GB RAM** (build + serve + MCP server with headroom).
 
-## Commands
+## Automatic weekly build (GitHub Actions)
+
+`.github/workflows/otp-graph.yml` runs `scripts/ci-build-otp-graph.sh` every Monday
+~3am NZ time (and on demand from the Actions tab). It force-pushes one commit to the
+`otp-graph` branch holding `otp-graph.tar.gz` (~52 MB) and `manifest.json`.
+
+A host that only serves (e.g. a 2 GB Pi) never builds. It installs the latest graph with:
+
+```bash
+./scripts/update-otp-graph.sh   # fetches otp-graph, verifies sha256, swaps graph.obj, restarts otp if running
+```
+
+`deploy/refresh-gtfs.cron` runs that daily at 04:30; it does nothing when the graph is unchanged.
+Settings shared by all graph scripts (OSM URL, crop box, OTP image) live in `deploy/otp/osm.env`.
+
+## Manual build on this machine
 
 ```bash
 # After GTFS loader has populated gtfs-data:
