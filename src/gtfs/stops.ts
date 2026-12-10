@@ -58,10 +58,44 @@ function escapeLike(word: string): string {
   return word.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
-/** Exact code first, then names starting with the query, then other name matches. */
-export function searchStops(db: Database.Database, query: string, limit = 10): Stop[] {
-  const trimmed = query.trim();
-  const words = normalize(trimmed).split(/\s+/).filter(Boolean);
+/**
+ * Old or everyday names for places AT renamed when the City Rail Link opened. A matching query
+ * also searches the new name; "exclusive" rules skip the literal search, whose words ("k",
+ * "road") would match unrelated stops.
+ */
+const RENAMED_PLACES: readonly { from: string; to: readonly string[]; exclusive?: boolean }[] = [
+  { from: "k road", to: ["karanga a hape", "karangahape"], exclusive: true },
+  { from: "k rd", to: ["karanga a hape", "karangahape"], exclusive: true },
+  { from: "karangahape", to: ["karanga a hape"] },
+  { from: "aotea", to: ["te waihorotiu"] },
+  { from: "mount eden", to: ["maungawhau"] },
+  { from: "mt eden", to: ["maungawhau"] },
+];
+
+/** Words that mean the person wants the station, so renamed stations rank first. */
+const STATION_WORDS = /\b(station|stn|train|trains|rail)\b/;
+
+/** Squashed matching only for queries this long, so "zz" does not match half the city. */
+const MIN_SQUASHED_LENGTH = 4;
+
+/** Lower case, no accents, punctuation as spaces: "Karanga-a-Hape" -> "karanga a hape". */
+function canonical(text: string): string {
+  return normalize(text).replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/** Letters and digits only: "Karanga-a-Hape" -> "karangaahape". */
+function squash(text: string): string {
+  return normalize(text).replace(/[^a-z0-9]/g, "");
+}
+
+type Ranked = { readonly row: StopRow; readonly rank: number };
+
+/**
+ * Every word (or an equivalent spelling) must appear in the name. Rank: exact code 0, name
+ * starting with the query as typed 1, starting with an equivalent spelling 2, other 3.
+ */
+function searchByWords(db: Database.Database, query: string): Ranked[] {
+  const words = canonical(query).split(" ").filter(Boolean);
   if (words.length === 0) return [];
 
   const alternatives = words.map(spellings);
@@ -70,28 +104,90 @@ export function searchStops(db: Database.Database, query: string, limit = 10): S
     .join(" AND ");
   const rows = db
     .prepare(`SELECT ${STOP_COLUMNS} FROM stops WHERE stop_code = ? OR (${nameClause})`)
-    .all(trimmed, ...alternatives.flat().map((w) => `%${escapeLike(w)}%`)) as StopRow[];
+    .all(query, ...alternatives.flat().map((w) => `%${escapeLike(w)}%`)) as StopRow[];
 
-  const matchedIds = new Set(rows.map((row) => row.stop_id));
-  const [first = "", ...rest] = words;
-  const prefixes = spellings(first).map((word) => [word, ...rest].join(" "));
+  const typed = words.join(" ");
+  const [head = "", ...rest] = words;
+  const respelled = spellings(head)
+    .filter((word) => word !== head)
+    .map((word) => [word, ...rest].join(" "));
   const rank = (row: StopRow): number => {
-    if (row.stop_code === trimmed) return 0;
-    const name = normalize(row.stop_name);
-    return prefixes.some((prefix) => name.startsWith(prefix)) ? 1 : 2;
+    if (row.stop_code === query) return 0;
+    const name = canonical(row.stop_name);
+    if (name.startsWith(typed)) return 1;
+    return respelled.some((prefix) => name.startsWith(prefix)) ? 2 : 3;
   };
+  return rows.map((row) => ({ row, rank: rank(row) }));
+}
 
+/** Last resort for run-together typing: "karangaahape", "tewaihorotiu". */
+function searchSquashed(db: Database.Database, query: string): Ranked[] {
+  const needle = squash(query);
+  if (needle.length < MIN_SQUASHED_LENGTH) return [];
+  const rows = db.prepare(`SELECT ${STOP_COLUMNS} FROM stops`).all() as StopRow[];
   return rows
-    .filter((row) => !(row.parent_station && matchedIds.has(row.parent_station)))
-    .map((row) => ({ row, rank: rank(row) }))
-    .sort(
-      (a, b) =>
-        a.rank - b.rank ||
-        b.row.location_type - a.row.location_type ||
-        a.row.stop_name.localeCompare(b.row.stop_name),
-    )
+    .filter((row) => squash(row.stop_name).includes(needle))
+    .map((row) => ({ row, rank: squash(row.stop_name).startsWith(needle) ? 1 : 3 }));
+}
+
+/** 1 for AT's rail stations; AT also marks bus interchanges (e.g. "Te Waihorotiu Station") as stations. */
+function isTrainStation(row: StopRow): number {
+  return row.location_type === 1 && /train station/i.test(row.stop_name) ? 1 : 0;
+}
+
+function sortRanked(ranked: readonly Ranked[]): Ranked[] {
+  return [...ranked].sort(
+    (a, b) =>
+      a.rank - b.rank ||
+      b.row.location_type - a.row.location_type ||
+      isTrainStation(b.row) - isTrainStation(a.row) ||
+      a.row.stop_name.localeCompare(b.row.stop_name),
+  );
+}
+
+/** Drops repeats and platforms whose parent station is also in the list. */
+function distinctStops(ranked: readonly Ranked[]): StopRow[] {
+  const ids = new Set(ranked.map(({ row }) => row.stop_id));
+  const seen = new Set<string>();
+  return ranked
+    .map(({ row }) => row)
+    .filter((row) => {
+      if (seen.has(row.stop_id) || (row.parent_station && ids.has(row.parent_station))) return false;
+      seen.add(row.stop_id);
+      return true;
+    });
+}
+
+/**
+ * Exact code first, then names starting with the query, then other name matches. Accents,
+ * punctuation and spacing are ignored, and old names of renamed stations (Aotea, Mt Eden,
+ * K Road, Britomart) also find the new ones.
+ */
+export function searchStops(db: Database.Database, query: string, limit = 10): Stop[] {
+  const trimmed = query.trim();
+  const plain = canonical(trimmed);
+  if (!plain) return [];
+
+  const padded = ` ${plain} `;
+  const rule = RENAMED_PLACES.find((r) => padded.includes(` ${r.from} `));
+  const literal = rule?.exclusive ? [] : sortRanked(searchByWords(db, trimmed));
+  const renamed = rule
+    ? sortRanked(rule.to.flatMap((to) => searchByWords(db, padded.replace(` ${rule.from} `, ` ${to} `).trim())))
+    : [];
+  const wantsStation = STATION_WORDS.test(plain);
+  // A station question ranks the stations that matched first (e.g. "Britomart train station").
+  const stationsFirst = (ranked: Ranked[]) =>
+    wantsStation
+      ? [...ranked].sort(
+          (a, b) => isTrainStation(b.row) - isTrainStation(a.row) || b.row.location_type - a.row.location_type,
+        )
+      : ranked;
+
+  let ordered = wantsStation || literal.length === 0 ? [...renamed, ...literal] : [...literal, ...renamed];
+  if (ordered.length === 0) ordered = sortRanked(searchSquashed(db, trimmed));
+  return distinctStops(stationsFirst(ordered).slice(0, limit * 3))
     .slice(0, limit)
-    .map(({ row }) => toStop(row));
+    .map(toStop);
 }
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
