@@ -90,9 +90,18 @@ function squash(text: string): string {
 
 type Ranked = { readonly row: StopRow; readonly rank: number };
 
+/** Lower sorts first. */
+const RANK = {
+  code: 0,
+  exactName: 1,
+  renamedStation: 2,
+  prefix: 3,
+  respelled: 4,
+  other: 5,
+} as const;
+
 /**
- * Every word (or an equivalent spelling) must appear in the name. Rank: exact code 0, name
- * starting with the query as typed 1, starting with an equivalent spelling 2, other 3.
+ * Every word (or an equivalent spelling) must appear in the name. Ranked by RANK.
  */
 function searchByWords(db: Database.Database, query: string): Ranked[] {
   const words = canonical(query).split(" ").filter(Boolean);
@@ -112,10 +121,13 @@ function searchByWords(db: Database.Database, query: string): Ranked[] {
     .filter((word) => word !== head)
     .map((word) => [word, ...rest].join(" "));
   const rank = (row: StopRow): number => {
-    if (row.stop_code === query) return 0;
+    if (row.stop_code === query) return RANK.code;
     const name = canonical(row.stop_name);
-    if (name.startsWith(typed)) return 1;
-    return respelled.some((prefix) => name.startsWith(prefix)) ? 2 : 3;
+    if (name === typed) return RANK.exactName;
+    if (name.startsWith(typed)) return RANK.prefix;
+    if (!respelled.some((prefix) => name.startsWith(prefix))) return RANK.other;
+    // "Britomart" -> Waitemata Train Station: right after the stop actually named Britomart.
+    return isTrainStation(row) ? RANK.renamedStation : RANK.respelled;
   };
   return rows.map((row) => ({ row, rank: rank(row) }));
 }
@@ -127,7 +139,7 @@ function searchSquashed(db: Database.Database, query: string): Ranked[] {
   const rows = db.prepare(`SELECT ${STOP_COLUMNS} FROM stops`).all() as StopRow[];
   return rows
     .filter((row) => squash(row.stop_name).includes(needle))
-    .map((row) => ({ row, rank: squash(row.stop_name).startsWith(needle) ? 1 : 3 }));
+    .map((row) => ({ row, rank: squash(row.stop_name).startsWith(needle) ? RANK.prefix : RANK.other }));
 }
 
 /** 1 for AT's rail stations; AT also marks bus interchanges (e.g. "Te Waihorotiu Station") as stations. */
