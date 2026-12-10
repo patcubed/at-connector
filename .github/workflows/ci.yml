@@ -31,6 +31,17 @@ jobs:
       - run: pnpm check-types
       - run: pnpm test
 
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Catches files the image needs but .dockerignore or the Dockerfile leaves out.
+      - run: docker build -t at-connector:ci .
+      - name: Image contains the pages the server reads at startup
+        run: docker run --rm --entrypoint ls at-connector:ci docs/privacy.md docs/terms.md assets/favicon.svg
+
   commits:
     name: Commit messages
     runs-on: ubuntu-24.04

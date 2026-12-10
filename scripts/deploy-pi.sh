@@ -61,7 +61,9 @@ fi
 # Builds before swapping, so a failed build leaves the running containers alone.
 apply() {
   local rev="$1" build="$2"
-  git merge -q --ff-only "$rev" 2>/dev/null || git reset -q --hard "$rev" || return 1
+  # reset, not merge --ff-only: a fast-forward to an older commit is a silent no-op, which broke rollback.
+  # The working tree was checked clean above, so nothing local is lost.
+  git reset -q --hard "$rev" || return 1
   if [ "$build" = 1 ]; then
     docker compose build -q server || return 1
   fi
