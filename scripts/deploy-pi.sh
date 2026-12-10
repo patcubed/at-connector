@@ -17,7 +17,7 @@ DRY_RUN=0
 
 PROFILE_ARGS=(--profile tunnel)
 HEALTH_URL="http://127.0.0.1:3000/health"
-SERVER_INPUTS='^(src/|assets/|docs/privacy\.md$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|Dockerfile$|\.dockerignore$|scripts/)'
+SERVER_INPUTS='^(src/|assets/|docs/privacy\.md$|docs/terms\.md$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.json$|Dockerfile$|\.dockerignore$|scripts/)'
 
 log() { echo "$(date -Iseconds) $*"; }
 

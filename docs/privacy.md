@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-10
 
-This is an unofficial helper that answers Auckland public transport questions inside AI assistants such as Claude. It is run by Kotui Access and is not endorsed by Auckland Transport (AT).
+This is an unofficial helper that answers Auckland public transport questions inside AI assistants such as Claude and ChatGPT. It is run by Kotui Access and is not endorsed by Auckland Transport (AT).
 
 ## What the connector receives
 
@@ -21,7 +21,7 @@ Arguments are used only to answer that one request, then discarded. They are **n
 
 - Logs hold only the tool name, how long it took, and whether it succeeded, plus one line per fetch from AT or the trip planner.
 - No arguments, stop codes, place names, coordinates, times, or IP addresses are logged.
-- The web server in front (Caddy) keeps no access log.
+- The server keeps no web access log.
 - There are no cookies, accounts, analytics, or advertising.
 
 ## Who else is involved
@@ -29,7 +29,13 @@ Arguments are used only to answer that one request, then discarded. They are **n
 - **Auckland Transport:** the connector downloads AT's public timetable once a day and AT's live feed at most once a minute. These are shared fetches; your request is never sent to AT.
 - **Trip planning:** `plan_trip` uses OpenTripPlanner running on the same server. Your start and end points go to it over the server's internal network and are not stored.
 - **Network:** requests reach the server through Cloudflare's tunnel. Cloudflare handles connection data (such as IP addresses) to deliver them, under its own privacy policy. The connector does not log or store your IP address.
-- **Your AI assistant** (for example Anthropic for Claude) sees your conversation and the connector's answers under its own privacy policy.
+- **Your AI assistant** (for example Anthropic for Claude, or OpenAI for ChatGPT) sees your conversation and the connector's answers under its own privacy policy.
+
+## How long it is kept, and your choices
+
+- Tool arguments are kept only in memory while your request is answered, then discarded.
+- The operational log lines above (tool name, duration, success) contain nothing about you. The log is capped at about 10 MB, so older lines are deleted automatically (usually within a few weeks), and it is cleared whenever the server is updated.
+- Because nothing about you is stored, there is nothing to access, correct, or delete. You can stop using the connector at any time by removing it from your AI assistant.
 
 ## Data sources and attribution
 

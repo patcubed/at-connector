@@ -11,10 +11,11 @@ let server: Server;
 let base: string;
 const gtfsLoadedAt = new Date("2026-11-01T15:00:00Z");
 const privacyText = "# Privacy\n\nNothing is stored.\n";
+const termsText = "# Terms\n\nUse it kindly.\n";
 
 beforeAll(async () => {
   db = await openMiniDb();
-  const app = createApp({ ...makeDeps(db, at0750, null), mcpPath: "/mcp", gtfsLoadedAt, privacyText });
+  const app = createApp({ ...makeDeps(db, at0750, null), mcpPath: "/mcp", gtfsLoadedAt, privacyText, termsText });
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
@@ -105,6 +106,27 @@ describe("HTTP server", () => {
     expect(info["icons"]).toBeUndefined();
   });
 
+  it("serves the terms of use as plain text", async () => {
+    const res = await fetch(`${base}/terms`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/plain");
+    expect(await res.text()).toBe(termsText);
+  });
+
+  it("has no OpenAI domain challenge when none is configured", async () => {
+    const res = await fetch(`${base}/.well-known/openai-apps-challenge`);
+    expect(res.status).toBe(404);
+  });
+
+  it("marks every tool read-only, non-destructive and closed-world", async () => {
+    const { body } = await rpc("tools/list", {});
+    const tools = body.result?.["tools"] as { name: string; annotations: Record<string, unknown> }[];
+    expect(tools.map((t) => t.name).sort()).toEqual(["find_stop", "next_departures", "plan_trip", "service_alerts"]);
+    for (const tool of tools) {
+      expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+    }
+  });
+
   it("serves the privacy policy as plain text", async () => {
     const res = await fetch(`${base}/privacy`);
     expect(res.status).toBe(200);
@@ -126,6 +148,7 @@ describe("server icons with a public URL", () => {
       mcpPath: "/mcp",
       gtfsLoadedAt,
       privacyText,
+      termsText,
       publicUrl: "https://transit.example.com",
     });
     const s = await new Promise<Server>((resolve) => {
@@ -156,6 +179,7 @@ describe("health with an OTP probe", () => {
       mcpPath: "/mcp",
       gtfsLoadedAt,
       privacyText,
+      termsText,
       otpHealth,
     });
     const s = await new Promise<Server>((resolve) => {
@@ -195,5 +219,29 @@ describe("health with an OTP probe", () => {
 
   it("rejects GET on the MCP path", async () => {
     expect((await fetch(`${base}/mcp`)).status).toBe(405);
+  });
+});
+
+describe("OpenAI domain challenge", () => {
+  it("serves the configured token as bare plain text", async () => {
+    const app = createApp({
+      ...makeDeps(db, at0750, null),
+      mcpPath: "/mcp",
+      gtfsLoadedAt,
+      privacyText,
+      termsText,
+      openaiAppsChallenge: "tok_abc123",
+    });
+    const s = await new Promise<Server>((resolve) => {
+      const srv = app.listen(0, () => resolve(srv));
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/.well-known/openai-apps-challenge`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("text/plain");
+      expect(await res.text()).toBe("tok_abc123");
+    } finally {
+      await new Promise((resolve) => s.close(resolve));
+    }
   });
 });

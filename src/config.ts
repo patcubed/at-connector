@@ -21,6 +21,12 @@ const EnvSchema = z.object({
     })
     .transform((url) => url.replace(/\/$/, ""))
     .optional(),
+  // Domain-verification token from OpenAI's plugin dashboard, served at /.well-known/openai-apps-challenge.
+  OPENAI_APPS_CHALLENGE: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9._~-]{1,512}$/, { message: "OPENAI_APPS_CHALLENGE must be a plain token" })
+    .optional(),
 });
 
 export type Config = {
@@ -30,6 +36,7 @@ export type Config = {
   readonly mcpPath: string;
   readonly otpUrl: string;
   readonly publicUrl: string | undefined;
+  readonly openaiAppsChallenge: string | undefined;
 };
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -48,5 +55,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     mcpPath: parsed.MCP_PATH,
     otpUrl: parsed.OTP_URL,
     publicUrl: parsed.PUBLIC_URL,
+    openaiAppsChallenge: parsed.OPENAI_APPS_CHALLENGE,
   };
 }

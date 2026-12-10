@@ -32,6 +32,12 @@ describe("loadConfig", () => {
     ).toThrow(/PUBLIC_URL/);
   });
 
+  it("reads an optional OpenAI domain challenge token", () => {
+    expect(loadConfig({ AT_API_KEY: "k" }).openaiAppsChallenge).toBeUndefined();
+    expect(loadConfig({ AT_API_KEY: "k", OPENAI_APPS_CHALLENGE: " tok_abc123\n" }).openaiAppsChallenge).toBe("tok_abc123");
+    expect(() => loadConfig({ AT_API_KEY: "k", OPENAI_APPS_CHALLENGE: "bad token<script>" })).toThrow(/OPENAI_APPS_CHALLENGE/);
+  });
+
   it("honours allowlisted OTP_URL", () => {
     expect(loadConfig({ AT_API_KEY: "k", OTP_URL: "http://otp:8080" }).otpUrl).toBe(
       "http://otp:8080",

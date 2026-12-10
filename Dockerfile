@@ -10,6 +10,7 @@ COPY tsconfig.json ./
 COPY src ./src
 COPY scripts ./scripts
 COPY docs/privacy.md ./docs/privacy.md
+COPY docs/terms.md ./docs/terms.md
 COPY assets ./assets
 
 # Owned by node so a fresh named volume mounted here is writable by the loader.

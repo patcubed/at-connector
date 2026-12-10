@@ -15,13 +15,18 @@ export type AppDeps = ToolDeps & {
   readonly mcpPath: string;
   readonly gtfsLoadedAt: Date;
   readonly privacyText: string;
+  readonly termsText: string;
+  /** Token OpenAI asks for to verify the domain; the route 404s when absent. */
+  readonly openaiAppsChallenge?: string;
   /** Public https origin; when set, serverInfo lists absolute icon URLs on it. */
   readonly publicUrl?: string;
   /** Absent means OTP is not probed and /health reports "unchecked". */
   readonly otpHealth?: { readonly check: () => Promise<OtpStatus> };
 };
 
-const readOnly = { readOnlyHint: true, destructiveHint: false } as const;
+// Every tool only reads a fixed Auckland transit dataset: no writes, nothing irreversible, and
+// no browsing of arbitrary sites (closed world).
+const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
 /** Logs { tool, ms, ok } and turns unexpected errors into an error result. */
 function timed<A>(tool: string, handler: (args: A) => CallToolResult | Promise<CallToolResult>) {
@@ -163,6 +168,17 @@ export function createApp(deps: AppDeps): Express {
   app.get("/privacy", (_req, res) => {
     res.type("text/plain; charset=utf-8").send(deps.privacyText);
   });
+
+  app.get("/terms", (_req, res) => {
+    res.type("text/plain; charset=utf-8").send(deps.termsText);
+  });
+
+  if (deps.openaiAppsChallenge) {
+    const token = deps.openaiAppsChallenge;
+    app.get("/.well-known/openai-apps-challenge", (_req, res) => {
+      res.type("text/plain; charset=utf-8").send(token);
+    });
+  }
 
   const siteDir = fileURLToPath(new URL("../assets/site/", import.meta.url));
   app.use(express.static(siteDir, {

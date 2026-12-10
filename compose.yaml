@@ -11,6 +11,12 @@ services:
       - "127.0.0.1:3000:3000"
     # OTP is optional at process start; plan_trip returns unavailable if it is down.
     restart: unless-stopped
+    # Caps the operational log (see docs/privacy.md); it is also cleared when the server is redeployed.
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 
   # Downloads AT's GTFS zip and rebuilds the SQLite file, then exits.
   loader:

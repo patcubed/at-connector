@@ -26,6 +26,8 @@ const app = createApp({
   otpHealth: createOtpHealth({ baseUrl: config.otpUrl }),
   ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}),
   privacyText: readFileSync(new URL("../docs/privacy.md", import.meta.url), "utf8"),
+  termsText: readFileSync(new URL("../docs/terms.md", import.meta.url), "utf8"),
+  ...(config.openaiAppsChallenge ? { openaiAppsChallenge: config.openaiAppsChallenge } : {}),
 });
 
 app.listen(config.port, () => {
