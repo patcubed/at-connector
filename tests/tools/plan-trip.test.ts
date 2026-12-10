@@ -66,16 +66,17 @@ describe("plan_trip", () => {
     expect(plan).toHaveBeenCalled();
   });
 
-  it("suggests platforms for Britomart without calling OTP", async () => {
+  it("plans from Britomart station's location instead of asking for a platform", async () => {
     const plan = vi.fn(async () => [sample]);
     const deps = makeDeps(db, at0750, null, {
       otp: { plan },
       otpLimit: createOtpLimiter({ max: 4 }),
     });
     const text = textOf(await planTrip(deps, { from: "Britomart", to: "7036" }));
-    expect(text.startsWith("Did you mean")).toBe(true);
-    expect(text).toContain("9300");
-    expect(plan).not.toHaveBeenCalled();
+    expect(text.startsWith("Did you mean")).toBe(false);
+    expect(plan).toHaveBeenCalledTimes(1);
+    const [request] = plan.mock.calls[0] as unknown as [unknown];
+    expect(request).toMatchObject({ from: { lat: -36.835, lon: 174.755, stopId: null } });
   });
 
   it("rejects coordinates outside Auckland without calling OTP", async () => {

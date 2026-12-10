@@ -13,6 +13,8 @@ afterAll(() => db.close());
 const alertFeed = feed(
   alert({ id: "A1", routeIds: ["70-x"], header: { en: "Detour on 70" }, description: { en: "Roadworks." } }),
   alert({ id: "A2", stopIds: ["BRITO-1"], header: { en: "Platform 1 closed" } }),
+  alert({ id: "A3", routeIds: ["E-W-x"], header: { en: "No trains Swanson to Henderson" } }),
+  alert({ id: "A4", routeIds: ["O-W-x"], header: { en: "Onehunga line buses replace trains" } }),
 );
 const deps = () => makeDeps(db, at0750, freshFeed(at0750, alertFeed));
 
@@ -22,6 +24,29 @@ describe("service_alerts", () => {
     expect(text).toContain("Detour on 70\nRoadworks.");
     expect(text).not.toContain("Platform 1 closed");
     expect(text.endsWith(DISCLAIMER)).toBe(true);
+  });
+
+  it("finds a train line by its code", async () => {
+    const text = textOf(await serviceAlerts(deps(), { route: "E-W" }));
+    expect(text).toContain("No trains Swanson to Henderson");
+    expect(text).not.toContain("Onehunga line");
+  });
+
+  it("maps everyday train line names to AT's line codes", async () => {
+    const western = textOf(await serviceAlerts(deps(), { route: "Western Line" }));
+    expect(western).toContain("No trains Swanson to Henderson");
+    expect(western).toContain("Onehunga line buses replace trains");
+    const onehunga = textOf(await serviceAlerts(deps(), { route: "onehunga line" }));
+    expect(onehunga).toContain("Onehunga line buses replace trains");
+    expect(onehunga).not.toContain("Swanson");
+  });
+
+  it("finds a stop by name, not just by code", async () => {
+    expect(textOf(await serviceAlerts(deps(), { stop: "Britomart" }))).toContain("Platform 1 closed");
+  });
+
+  it("says so when no stop matches the name", async () => {
+    expect(textOf(await serviceAlerts(deps(), { stop: "Nowhere Road" }))).toContain('No stop "Nowhere Road" found.');
   });
 
   it("shows alerts for a parent station's platforms", async () => {

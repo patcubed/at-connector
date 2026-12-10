@@ -1,3 +1,5 @@
 route_id,route_short_name,route_type
 70-x,70,3
 EAST-x,EAST,2
+E-W-x,E-W,2
+O-W-x,O-W,2

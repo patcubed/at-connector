@@ -22,14 +22,22 @@ describe("resolvePlace", () => {
     });
   });
 
-  // Review Focus 1 — platforms, not parent-only
-  it("suggests platforms for a parent station name", () => {
+  // A station groups platforms (and, in AT's data, nearby bus stops). Routing is by coordinates,
+  // so plan from the station itself and let the planner choose the platform.
+  it("plans from a parent station's location when given its name", () => {
     expect(resolvePlace(db, "Britomart")).toMatchObject({
-      suggestions: expect.arrayContaining([
-        expect.objectContaining({ id: "BRITO-1", code: "9300" }),
-        expect.objectContaining({ id: "BRITO-2", code: "9301" }),
-      ]),
+      place: { label: "Britomart Train Station (stop BRITO)", lat: -36.835, lon: 174.755, stopId: null },
     });
+  });
+
+  it("plans from a parent station's location when given its id or code", () => {
+    expect(resolvePlace(db, "BRITO")).toMatchObject({
+      place: { lat: -36.835, lon: 174.755, stopId: null },
+    });
+  });
+
+  it("still resolves a single platform by its own code", () => {
+    expect(resolvePlace(db, "9300")).toMatchObject({ place: { stopId: "BRITO-1" } });
   });
 
   it("accepts coordinates inside Auckland", () => {

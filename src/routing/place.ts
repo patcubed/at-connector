@@ -26,47 +26,22 @@ function placeFromStop(stop: Stop): Place {
   };
 }
 
-function platformsForParent(db: Database.Database, parentId: string): Stop[] {
-  return (
-    db
-      .prepare(
-        `SELECT stop_id, stop_code, stop_name, stop_lat, stop_lon, parent_station
-         FROM stops WHERE parent_station = ? ORDER BY stop_code, stop_id`,
-      )
-      .all(parentId) as {
-      stop_id: string;
-      stop_code: string | null;
-      stop_name: string;
-      stop_lat: number;
-      stop_lon: number;
-      parent_station: string | null;
-    }[]
-  ).map((row) => ({
-    id: row.stop_id,
-    code: row.stop_code,
-    name: row.stop_name,
-    lat: row.stop_lat,
-    lon: row.stop_lon,
-    parentId: row.parent_station,
-  }));
-}
-
-function fromResolved(
-  db: Database.Database,
-  resolved: { stop: Stop; platformIds: string[] },
-): ResolvePlaceResult {
+/**
+ * A station (parent with platforms, which in AT's data can include nearby bus stops) is planned
+ * from its own coordinates: routing is by coordinates, so the planner picks the right platform.
+ * stopId stays null because no single platform is the origin.
+ */
+function fromResolved(resolved: { stop: Stop; platformIds: string[] }): ResolvePlaceResult {
   const { stop, platformIds } = resolved;
-  if (platformIds.length > 1 || (platformIds.length === 1 && platformIds[0] !== stop.id)) {
-    const platforms = platformsForParent(db, stop.id);
-    return { suggestions: platforms.length > 0 ? platforms : platformIds.map((id) => ({ ...stop, id })) };
-  }
+  const isStation = platformIds.length > 1 || (platformIds.length === 1 && platformIds[0] !== stop.id);
+  if (isStation) return { place: { ...placeFromStop(stop), stopId: null } };
   return { place: placeFromStop(stop) };
 }
 
 function fromSearchHit(db: Database.Database, stop: Stop): ResolvePlaceResult {
   const resolved = resolveStop(db, stop.id);
   if (!resolved) return { place: placeFromStop(stop) };
-  return fromResolved(db, resolved);
+  return fromResolved(resolved);
 }
 
 export function resolvePlace(db: Database.Database, input: string): ResolvePlaceResult {
@@ -100,7 +75,7 @@ export function resolvePlace(db: Database.Database, input: string): ResolvePlace
   }
 
   const resolved = resolveStop(db, trimmed);
-  if (resolved) return fromResolved(db, resolved);
+  if (resolved) return fromResolved(resolved);
 
   const hits = searchStops(db, trimmed, 5);
   if (hits.length === 0) return { error: `No place found for "${trimmed}".` };
