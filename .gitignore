@@ -6,3 +6,4 @@ data/
 coverage/
 
 .deploy-failed
+dist/

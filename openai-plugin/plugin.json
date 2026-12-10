@@ -1,0 +1,110 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "auckland-transit",
+  "version": "1.0.0",
+  "description": "Live departures, service alerts, stop search and trip planning for Auckland, New Zealand public transport, using Auckland Transport open data.",
+  "author": {
+    "name": "Kotui Access",
+    "email": "me@patcubed.com",
+    "url": "https://transit.patcubed.com"
+  },
+  "homepage": "https://transit.patcubed.com",
+  "repository": "https://github.com/patcubed/at-connector",
+  "license": "MIT",
+  "keywords": [
+    "auckland",
+    "public transport",
+    "bus",
+    "train",
+    "ferry",
+    "new zealand"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Auckland Transit",
+        "shortDescription": "Auckland bus, train & ferry",
+        "longDescription": "Ask about Auckland, New Zealand public transport in plain language. Find a stop by name or code, see the next departures with live delays and cancellations, check service alerts such as detours and closures, and plan multi-leg trips with walking directions.\n\nData comes from Auckland Transport open data, refreshed daily, with live updates at most a minute old. Walking directions use OpenStreetMap. This is a free, unofficial helper by Kotui Access and is not affiliated with or endorsed by Auckland Transport. Times can be wrong, so check AT Mobile for anything critical.\n\nIt covers the Auckland region only. It needs no account and stores nothing about you.",
+        "developerName": "Kotui Access",
+        "category": "Travel",
+        "capabilities": [
+          "Find stops",
+          "Live departures",
+          "Service alerts",
+          "Trip planning"
+        ],
+        "websiteURL": "https://transit.patcubed.com",
+        "supportURL": "https://transit.patcubed.com",
+        "privacyPolicyURL": "https://transit.patcubed.com/privacy",
+        "termsOfServiceURL": "https://transit.patcubed.com/terms",
+        "defaultPrompt": [
+          "When is the next bus from stop 7036?",
+          "Plan a trip from stop 1050 to stop 7036",
+          "Any alerts for bus route 70 in Auckland?"
+        ],
+        "brandColor": "#0073BD",
+        "brandColorDark": "#00A7E5",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Next departures from a stop code",
+              "prompt": "When is the next bus from stop 7036 in Auckland?",
+              "tools_triggered": "next_departures",
+              "expected_behavior": "Lists the next departures from stop 7036 with route, destination and time, marks live or timetable times, and ends with the unofficial-source disclaimer."
+            },
+            {
+              "description": "Find a stop by name",
+              "prompt": "What are the stop codes at Britomart train station?",
+              "tools_triggered": "find_stop",
+              "expected_behavior": "Returns matching Auckland stops with their names and stop codes."
+            },
+            {
+              "description": "Service alerts for a bus route",
+              "prompt": "Are there any service alerts for bus route 70 in Auckland right now?",
+              "tools_triggered": "service_alerts",
+              "expected_behavior": "Lists current alerts for route 70, or says there are none, from Auckland Transport's live feed."
+            },
+            {
+              "description": "Plan a trip between two stop codes",
+              "prompt": "Plan a public transport trip in Auckland from stop 1050 to stop 7036, leaving now.",
+              "tools_triggered": "plan_trip",
+              "expected_behavior": "Returns one or more itineraries with each leg's route, boarding and alighting times, and walking steps."
+            },
+            {
+              "description": "Departures from a stop found by name",
+              "prompt": "Which buses leave from Albert Street in Auckland in the next 20 minutes?",
+              "tools_triggered": "find_stop, next_departures",
+              "expected_behavior": "Finds the Albert Street stops and lists departures in the next 20 minutes, or says there are none at that stop."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Weather question, not transit",
+              "prompt": "What will the weather be in Auckland tomorrow?"
+            },
+            {
+              "description": "Request to book or pay for a ride",
+              "prompt": "Book me an Uber to Auckland Airport and pay with my card."
+            },
+            {
+              "description": "Transit outside the Auckland region",
+              "prompt": "When is the next train from Wellington to Porirua?"
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Free tool. It does not sell products or process payments."
+      },
+      "publication": {
+        "countries": [
+          "NZ"
+        ],
+        "release_notes": "Initial release: find_stop, next_departures, service_alerts and plan_trip for Auckland public transport."
+      }
+    }
+  }
+}
