@@ -49,6 +49,7 @@ describe("HTTP server", () => {
     expect(html).toContain('href="https://www.openstreetmap.org/copyright"');
     expect(html).toContain("© OpenStreetMap contributors (ODbL)");
     expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="/terms"');
     expect(html).toContain('href="mailto:me@patcubed.com"');
   });
 
