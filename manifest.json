@@ -1,0 +1,8 @@
+{
+  "builtAt": "2026-12-27T18:40:26Z",
+  "otpImage": "opentripplanner/opentripplanner:2.7.0",
+  "graphSha256": "a909f0b1a6afb33c3e1193d8b59b45e9ffdd65f650a77ac73c68ea4a507d46f6",
+  "gtfsFeedVersion": "VDV_Merge_119_5_E_2_344.08584041062091207353971844363CU06",
+  "gtfsLastModified": "Thu, 17 Dec 2026 09:59:38 GMT",
+  "osmBbox": "174.2,-37.45,175.85,-36.0"
+}
